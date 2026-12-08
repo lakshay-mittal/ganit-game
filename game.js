@@ -69,24 +69,8 @@ const phases = {
 };
 
 // --- Storage ---
-function loadBestScores() {
-  try {
-    return JSON.parse(localStorage.getItem("gpl_best_v1") || "{}");
-  } catch {
-    return {};
-  }
-}
-
-function saveBestScore(modeKey, runs) {
-  const best = loadBestScores();
-  if (!best[modeKey] || runs > best[modeKey]) {
-    best[modeKey] = runs;
-    localStorage.setItem("gpl_best_v1", JSON.stringify(best));
-  }
-}
-
-function renderBestScores() {
-  const best = loadBestScores();
+async function renderBestScores() {
+  const best = window.gplBackend ? await window.gplBackend.loadBestScores() : {};
   const parts = [];
   if (best.superover) parts.push(`Super Over Best: ${best.superover}`);
   if (best.t5) parts.push(`T5 Best: ${best.t5}`);
@@ -100,6 +84,11 @@ function renderBestScores() {
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.add("hidden"));
   screens[name].classList.remove("hidden");
+
+  const inGame = name === "game";
+  el("sound-toggle").classList.toggle("hidden", !inGame);
+  el("auth-btn").classList.toggle("hidden", inGame);
+  el("leaderboard-btn").classList.toggle("hidden", inGame);
 }
 
 function showPhase(name) {
@@ -304,13 +293,25 @@ function nextStep() {
   }
 }
 
-function endMatch(won) {
-  saveBestScore(state.modeKey, state.runs);
-  renderBestScores();
-
+async function endMatch(won) {
   const mode = MODES[state.modeKey];
   const sr = state.ballsFaced > 0 ? Math.round((state.runs / state.ballsFaced) * 100) : 0;
   const acc = state.ballsFaced > 0 ? Math.round((state.correctCount / state.ballsFaced) * 100) : 0;
+
+  if (window.gplBackend) {
+    await window.gplBackend.recordMatch({
+      modeKey: state.modeKey,
+      runs: state.runs,
+      wickets: state.wickets,
+      ballsFaced: state.ballsFaced,
+      correctCount: state.correctCount,
+      boundaries: state.boundaries,
+      strikeRate: sr,
+      accuracy: acc,
+      won: Boolean(won),
+    });
+  }
+  await renderBestScores();
 
   if (mode.target === null) {
     el("summary-verdict").textContent = `INNINGS COMPLETE! 🏏`;
@@ -333,11 +334,17 @@ function endMatch(won) {
 
 // --- Event Listeners ---
 document.querySelectorAll(".mode-card").forEach((btn) => {
-  btn.addEventListener("click", () => startMatch(btn.dataset.mode));
+  btn.addEventListener("click", () => {
+    window.soundFX.click();
+    startMatch(btn.dataset.mode);
+  });
 });
 
 document.querySelectorAll(".shot-btn").forEach((btn) => {
-  btn.addEventListener("click", () => chooseShot(Number(btn.dataset.tier)));
+  btn.addEventListener("click", () => {
+    window.soundFX.click();
+    chooseShot(Number(btn.dataset.tier));
+  });
 });
 
 el("submit-btn").addEventListener("click", submitAnswer);
@@ -384,6 +391,9 @@ document.addEventListener("keydown", (e) => {
 el("sound-toggle").addEventListener("click", () => {
   window.soundFX.enabled = !window.soundFX.enabled;
   el("sound-toggle").textContent = window.soundFX.enabled ? "🔊" : "🔇";
+  if (window.soundFX.enabled) {
+    window.soundFX.toggleOn();
+  }
 });
 
 el("how-to-btn").addEventListener("click", () => el("tricks-modal").classList.remove("hidden"));
@@ -392,5 +402,172 @@ el("tricks-modal").addEventListener("click", (e) => {
   if (e.target === el("tricks-modal")) el("tricks-modal").classList.add("hidden");
 });
 
+// --- Auth & Leaderboard UI ---
+let isSignUpMode = false;
+
+function getDisplayName(user) {
+  if (!user) return "Guest";
+  const meta = user.user_metadata || {};
+  return meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
+}
+
+function updateAuthUI(user) {
+  const name = getDisplayName(user);
+  const authBtn = el("auth-btn");
+  const statusText = el("account-status-text");
+  const statusAction = el("account-status-action");
+
+  if (user) {
+    authBtn.textContent = `👤 ${name}`;
+    statusText.textContent = `Signed in as ${name} (cloud sync active)`;
+    statusAction.textContent = "Manage Account";
+    el("auth-logged-out-view").classList.add("hidden");
+    el("auth-logged-in-view").classList.remove("hidden");
+    el("auth-modal-title").textContent = "🏏 Player Profile";
+    el("profile-name").textContent = name;
+    el("profile-email").textContent = user.email || "";
+
+    const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture;
+    const avatarEl = el("profile-avatar");
+    avatarEl.innerHTML = avatarUrl
+      ? `<img src="${avatarUrl}" alt="${name}" />`
+      : name.charAt(0).toUpperCase();
+  } else {
+    authBtn.textContent = "👤 Sign In";
+    statusText.textContent = "Playing as Guest (scores saved on this device)";
+    statusAction.textContent = "Sign in with Google / Email";
+    el("auth-logged-out-view").classList.remove("hidden");
+    el("auth-logged-in-view").classList.add("hidden");
+    el("auth-modal-title").textContent = "🏏 Player Sign In";
+  }
+
+  renderBestScores();
+}
+
+function openAuthModal() {
+  el("auth-error").classList.add("hidden");
+  el("auth-modal").classList.remove("hidden");
+}
+
+function closeAuthModal() {
+  el("auth-modal").classList.add("hidden");
+}
+
+function showAuthError(msg) {
+  const errEl = el("auth-error");
+  errEl.textContent = msg;
+  errEl.classList.remove("hidden");
+}
+
+el("auth-btn").addEventListener("click", openAuthModal);
+el("account-status-action").addEventListener("click", openAuthModal);
+el("close-auth-btn").addEventListener("click", closeAuthModal);
+el("continue-guest-btn").addEventListener("click", closeAuthModal);
+el("auth-modal").addEventListener("click", (e) => {
+  if (e.target === el("auth-modal")) closeAuthModal();
+});
+
+el("toggle-auth-mode-btn").addEventListener("click", () => {
+  isSignUpMode = !isSignUpMode;
+  el("auth-name").classList.toggle("hidden", !isSignUpMode);
+  el("email-submit-btn").textContent = isSignUpMode
+    ? "Create Account with Email"
+    : "Sign In with Email";
+  el("toggle-auth-mode-btn").textContent = isSignUpMode
+    ? "Already have an account? Sign in"
+    : "New here? Create an account";
+  el("auth-error").classList.add("hidden");
+});
+
+el("google-signin-btn").addEventListener("click", async () => {
+  try {
+    await window.gplBackend.signInWithGoogle();
+  } catch (err) {
+    showAuthError(err.message || "Google sign-in failed.");
+  }
+});
+
+el("email-auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  el("auth-error").classList.add("hidden");
+  const email = el("auth-email").value.trim();
+  const password = el("auth-password").value;
+  const name = el("auth-name").value.trim();
+
+  try {
+    if (isSignUpMode) {
+      const res = await window.gplBackend.signUpWithEmail(email, password, name);
+      if (res?.user && !res.session) {
+        showAuthError("Check your email to confirm your account, then sign in.");
+        return;
+      }
+    } else {
+      await window.gplBackend.signInWithEmail(email, password);
+    }
+    closeAuthModal();
+  } catch (err) {
+    showAuthError(err.message || "Authentication failed.");
+  }
+});
+
+el("signout-btn").addEventListener("click", async () => {
+  await window.gplBackend.signOut();
+  updateAuthUI(null);
+  closeAuthModal();
+});
+
+// Leaderboard
+async function loadLeaderboard(modeKey) {
+  const body = el("leaderboard-body");
+  if (!window.gplBackend || !window.gplBackend.isConfigured()) {
+    body.innerHTML = `<div class="lb-empty">Connect Supabase in <code>config.js</code> to enable the global leaderboard.</div>`;
+    return;
+  }
+
+  body.innerHTML = `<div class="lb-empty">Loading scores...</div>`;
+  const rows = await window.gplBackend.getLeaderboard(modeKey);
+  if (!rows.length) {
+    body.innerHTML = `<div class="lb-empty">No scores recorded for this mode yet. Be the first!</div>`;
+    return;
+  }
+
+  body.innerHTML = rows
+    .map(
+      (r) => `
+      <div class="lb-row ${r.isMe ? "me" : ""}">
+        <span class="lb-rank">#${r.rank}</span>
+        <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
+        <span class="lb-score">${r.runs} runs</span>
+      </div>`
+    )
+    .join("");
+}
+
+el("leaderboard-btn").addEventListener("click", () => {
+  el("leaderboard-modal").classList.remove("hidden");
+  const activeTab = document.querySelector(".lb-tab.active");
+  loadLeaderboard(activeTab ? activeTab.dataset.mode : "t5");
+});
+
+el("close-leaderboard-btn").addEventListener("click", () => {
+  el("leaderboard-modal").classList.add("hidden");
+});
+
+el("leaderboard-modal").addEventListener("click", (e) => {
+  if (e.target === el("leaderboard-modal")) el("leaderboard-modal").classList.add("hidden");
+});
+
+document.querySelectorAll(".lb-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".lb-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    loadLeaderboard(tab.dataset.mode);
+  });
+});
+
 // Init
-renderBestScores();
+if (window.gplBackend) {
+  window.gplBackend.initAuth(updateAuthUI);
+} else {
+  renderBestScores();
+}

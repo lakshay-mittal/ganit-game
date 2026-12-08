@@ -1,0 +1,233 @@
+// Supabase Auth & Database Adapter for Ganit Premier League
+(function () {
+  const LOCAL_BEST_KEY = "gpl_best_v1";
+
+  function readLocalBest() {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_BEST_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function writeLocalBest(modeKey, runs) {
+    const best = readLocalBest();
+    if (!best[modeKey] || runs > best[modeKey]) {
+      best[modeKey] = runs;
+      localStorage.setItem(LOCAL_BEST_KEY, JSON.stringify(best));
+    }
+  }
+
+  const cfg = window.GPL_CONFIG || {};
+  const configured =
+    Boolean(cfg.SUPABASE_URL) &&
+    Boolean(cfg.SUPABASE_ANON_KEY) &&
+    !cfg.SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
+    !cfg.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY") &&
+    Boolean(window.supabase && window.supabase.createClient);
+
+  const client = configured
+    ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+    : null;
+
+  let currentUser = null;
+
+  async function syncProfile(user) {
+    if (!client || !user) return;
+    const meta = user.user_metadata || {};
+    const displayName =
+      meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
+    await client.from("profiles").upsert({
+      id: user.id,
+      email: user.email || null,
+      display_name: displayName,
+      avatar_url: meta.avatar_url || meta.picture || null,
+      updated_at: new Date().toISOString(),
+    });
+  }
+
+  async function migrateGuestScores(user) {
+    if (!client || !user) return;
+    const localBest = readLocalBest();
+    const entries = Object.entries(localBest).filter(([, v]) => typeof v === "number" && v > 0);
+    if (!entries.length) return;
+
+    const { data: existing } = await client
+      .from("user_best_scores")
+      .select("mode_key, best_runs")
+      .eq("user_id", user.id);
+
+    const existingMap = {};
+    (existing || []).forEach((row) => {
+      existingMap[row.mode_key] = row.best_runs;
+    });
+
+    for (const [modeKey, runs] of entries) {
+      if (!existingMap[modeKey] || runs > existingMap[modeKey]) {
+        await client.from("user_best_scores").upsert({
+          user_id: user.id,
+          mode_key: modeKey,
+          best_runs: runs,
+          best_sr: 0,
+          updated_at: new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  window.gplBackend = {
+    isConfigured() {
+      return configured;
+    },
+
+    getUser() {
+      return currentUser;
+    },
+
+    async initAuth(onUserChange) {
+      if (!client) {
+        onUserChange(null);
+        return;
+      }
+
+      const { data } = await client.auth.getSession();
+      currentUser = data?.session?.user || null;
+      if (currentUser) {
+        await syncProfile(currentUser);
+      }
+      onUserChange(currentUser);
+
+      client.auth.onAuthStateChange(async (event, session) => {
+        currentUser = session?.user || null;
+        if (currentUser && (event === "SIGNED_IN" || event === "USER_UPDATED")) {
+          await syncProfile(currentUser);
+          await migrateGuestScores(currentUser);
+        }
+        onUserChange(currentUser);
+      });
+    },
+
+    async signInWithGoogle() {
+      if (!client) throw new Error("Supabase is not configured yet.");
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + window.location.pathname,
+        },
+      });
+      if (error) throw error;
+    },
+
+    async signInWithEmail(email, password) {
+      if (!client) throw new Error("Supabase is not configured yet.");
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      return data.user;
+    },
+
+    async signUpWithEmail(email, password, displayName) {
+      if (!client) throw new Error("Supabase is not configured yet.");
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: displayName || email.split("@")[0] },
+        },
+      });
+      if (error) throw error;
+      return data;
+    },
+
+    async signOut() {
+      if (!client) return;
+      await client.auth.signOut();
+      currentUser = null;
+    },
+
+    async loadBestScores() {
+      if (!client || !currentUser) {
+        return readLocalBest();
+      }
+      const { data, error } = await client
+        .from("user_best_scores")
+        .select("mode_key, best_runs")
+        .eq("user_id", currentUser.id);
+
+      if (error) return readLocalBest();
+      const map = {};
+      (data || []).forEach((row) => {
+        map[row.mode_key] = row.best_runs;
+      });
+      return map;
+    },
+
+    async recordMatch(match) {
+      if (!client || !currentUser) {
+        writeLocalBest(match.modeKey, match.runs);
+        return;
+      }
+
+      await client.from("matches").insert({
+        user_id: currentUser.id,
+        mode_key: match.modeKey,
+        runs: match.runs,
+        wickets: match.wickets,
+        balls_faced: match.ballsFaced,
+        correct_count: match.correctCount,
+        boundaries: match.boundaries,
+        strike_rate: match.strikeRate,
+        accuracy: match.accuracy,
+        won: match.won,
+      });
+
+      const { data: existing } = await client
+        .from("user_best_scores")
+        .select("best_runs, best_sr")
+        .eq("user_id", currentUser.id)
+        .eq("mode_key", match.modeKey)
+        .maybeSingle();
+
+      if (!existing || match.runs > existing.best_runs) {
+        await client.from("user_best_scores").upsert({
+          user_id: currentUser.id,
+          mode_key: match.modeKey,
+          best_runs: match.runs,
+          best_sr: match.strikeRate,
+          updated_at: new Date().toISOString(),
+        });
+      }
+    },
+
+    async getLeaderboard(modeKey) {
+      if (!client) return [];
+      const { data: scores, error } = await client
+        .from("user_best_scores")
+        .select("user_id, best_runs, best_sr")
+        .eq("mode_key", modeKey)
+        .order("best_runs", { ascending: false })
+        .order("best_sr", { ascending: false })
+        .limit(10);
+
+      if (error || !scores || !scores.length) return [];
+
+      const userIds = scores.map((s) => s.user_id);
+      const { data: profiles } = await client
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", userIds);
+
+      const nameMap = {};
+      (profiles || []).forEach((p) => {
+        nameMap[p.id] = p.display_name || "Player";
+      });
+
+      return scores.map((s, idx) => ({
+        rank: idx + 1,
+        name: nameMap[s.user_id] || "Player",
+        runs: s.best_runs,
+        sr: s.best_sr,
+        isMe: currentUser && s.user_id === currentUser.id,
+      }));
+    },
+  };
+})();

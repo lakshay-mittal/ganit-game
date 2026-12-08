@@ -23,8 +23,10 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="sound-toggle" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="sound-toggle" class="icon-btn hidden" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="leaderboard-btn" class="icon-btn" title="Leaderboard">🏆 Ranks</button>
         <button id="how-to-btn" class="icon-btn" title="Vedic Tricks Guide">📖 Tricks</button>
+        <button id="auth-btn" class="icon-btn auth-pill" title="Account">👤 Sign In</button>
       </div>
     </header>
 
@@ -62,6 +64,10 @@
       </div>
 
       <div class="best-scores" id="best-scores-bar"></div>
+      <div class="account-status" id="account-status-bar">
+        <span id="account-status-text">Playing as Guest (scores saved on this device)</span>
+        <button id="account-status-action" class="link-btn">Sign in with Google / Email</button>
+      </div>
     </section>
 
     <!-- Active Match Screen -->
@@ -255,8 +261,71 @@
         </div>
       </div>
     </div>
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card auth-card">
+        <div class="modal-header">
+          <h3 id="auth-modal-title">🏏 Player Sign In</h3>
+          <button id="close-auth-btn" class="icon-btn">✕</button>
+        </div>
+
+        <div id="auth-logged-out-view">
+          <p class="auth-sub">Save your innings history, sync high scores across devices, and climb the GPL leaderboard.</p>
+
+          <button id="google-signin-btn" class="google-btn">
+            <span>G</span> Continue with Google
+          </button>
+
+          <div class="auth-divider"><span>or use email</span></div>
+
+          <form id="email-auth-form" class="auth-form">
+            <input id="auth-name" type="text" placeholder="Player name (for sign up)" class="auth-input hidden" autocomplete="name" />
+            <input id="auth-email" type="email" placeholder="Email address" class="auth-input" required autocomplete="email" />
+            <input id="auth-password" type="password" placeholder="Password (min 6 chars)" class="auth-input" required minlength="6" autocomplete="current-password" />
+            <div id="auth-error" class="auth-error hidden"></div>
+            <button id="email-submit-btn" type="submit" class="primary-btn auth-submit">Sign In with Email</button>
+          </form>
+
+          <div class="auth-footer-links">
+            <button id="toggle-auth-mode-btn" class="link-btn" type="button">New here? Create an account</button>
+            <button id="continue-guest-btn" class="link-btn muted-link" type="button">Continue as Guest</button>
+          </div>
+        </div>
+
+        <div id="auth-logged-in-view" class="hidden">
+          <div class="profile-summary">
+            <div class="profile-avatar" id="profile-avatar">🏏</div>
+            <div>
+              <div class="profile-name" id="profile-name">Player</div>
+              <div class="profile-email" id="profile-email"></div>
+            </div>
+          </div>
+          <p class="auth-sub">Your match history and high scores are synced to your account.</p>
+          <button id="signout-btn" class="secondary-btn auth-submit">Sign Out (Switch to Guest)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="leaderboard-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>🏆 GPL Leaderboard</h3>
+          <button id="close-leaderboard-btn" class="icon-btn">✕</button>
+        </div>
+        <div class="lb-tabs">
+          <button class="lb-tab active" data-mode="t5">T5 Chase</button>
+          <button class="lb-tab" data-mode="superover">Super Over</button>
+          <button class="lb-tab" data-mode="endless">Net Practice</button>
+        </div>
+        <div id="leaderboard-body" class="lb-body"></div>
+      </div>
+    </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="supabase-client.js"></script>
   <script src="audio.js"></script>
   <script src="questions.js"></script>
   <script src="game.js"></script>

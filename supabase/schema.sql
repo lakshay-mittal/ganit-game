@@ -1,0 +1,79 @@
+-- Ganit Premier League — Supabase Schema & RLS Policies
+-- Run this in your Supabase Dashboard -> SQL Editor
+
+-- 1. Profiles table (linked to auth.users)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  display_name text,
+  avatar_url text,
+  updated_at timestamptz default now()
+);
+
+alter table public.profiles enable row level security;
+
+create policy "Profiles are viewable by everyone"
+  on public.profiles for select
+  using (true);
+
+create policy "Users can insert their own profile"
+  on public.profiles for insert
+  with check (auth.uid() = id);
+
+create policy "Users can update their own profile"
+  on public.profiles for update
+  using (auth.uid() = id);
+
+-- 2. Matches table (every completed innings)
+create table if not exists public.matches (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  mode_key text not null check (mode_key in ('superover', 't5', 'endless')),
+  runs integer not null check (runs >= 0),
+  wickets integer not null check (wickets >= 0),
+  balls_faced integer not null check (balls_faced >= 0),
+  correct_count integer not null check (correct_count >= 0),
+  boundaries integer not null check (boundaries >= 0),
+  strike_rate integer not null check (strike_rate >= 0),
+  accuracy integer not null check (accuracy >= 0 and accuracy <= 100),
+  won boolean not null default false,
+  played_at timestamptz default now()
+);
+
+alter table public.matches enable row level security;
+
+create policy "Users can view their own matches"
+  on public.matches for select
+  using (auth.uid() = user_id);
+
+create policy "Users can insert their own matches"
+  on public.matches for insert
+  with check (auth.uid() = user_id);
+
+-- 3. User Best Scores table (fast lookup + public leaderboard)
+create table if not exists public.user_best_scores (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  mode_key text not null check (mode_key in ('superover', 't5', 'endless')),
+  best_runs integer not null check (best_runs >= 0),
+  best_sr integer not null default 0,
+  updated_at timestamptz default now(),
+  primary key (user_id, mode_key)
+);
+
+alter table public.user_best_scores enable row level security;
+
+create policy "Best scores are viewable by everyone"
+  on public.user_best_scores for select
+  using (true);
+
+create policy "Users can insert their own best scores"
+  on public.user_best_scores for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can update their own best scores"
+  on public.user_best_scores for update
+  using (auth.uid() = user_id);
+
+-- 4. Index for fast leaderboard queries
+create index if not exists idx_user_best_scores_leaderboard
+  on public.user_best_scores (mode_key, best_runs desc, best_sr desc);
