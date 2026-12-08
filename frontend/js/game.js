@@ -86,9 +86,26 @@ function showScreen(name) {
   screens[name].classList.remove("hidden");
 
   const inGame = name === "game";
+  el("home-btn").classList.toggle("hidden", !inGame);
   el("sound-toggle").classList.toggle("hidden", !inGame);
   el("auth-btn").classList.toggle("hidden", inGame);
   el("leaderboard-btn").classList.toggle("hidden", inGame);
+}
+
+let pushedMatchHistory = false;
+
+function goHome(fromPopState = false) {
+  if (!fromPopState && pushedMatchHistory) {
+    pushedMatchHistory = false;
+    history.back();
+    return;
+  }
+  pushedMatchHistory = false;
+  clearInterval(state.timerId);
+  if (window.gplFX) window.gplFX.setUrgent(false);
+  state.phase = "start";
+  showScreen("start");
+  renderBestScores();
 }
 
 function showPhase(name) {
@@ -108,6 +125,11 @@ function startMatch(modeKey) {
   state.streak = 0;
   state.freeHit = false;
   state.ballLog = [];
+
+  if (!pushedMatchHistory) {
+    history.pushState({ screen: "game", mode: modeKey }, "", "#play");
+    pushedMatchHistory = true;
+  }
 
   showScreen("game");
   updateHUD();
@@ -374,7 +396,26 @@ document.querySelectorAll(".shot-btn").forEach((btn) => {
 el("submit-btn").addEventListener("click", submitAnswer);
 el("next-ball-btn").addEventListener("click", nextStep);
 el("play-again-btn").addEventListener("click", () => startMatch(state.modeKey));
-el("change-mode-btn").addEventListener("click", () => showScreen("start"));
+el("change-mode-btn").addEventListener("click", () => goHome(false));
+el("home-btn").addEventListener("click", () => {
+  window.soundFX.click();
+  goHome(false);
+});
+el("brand-home-btn").addEventListener("click", () => {
+  if (!screens.start.classList.contains("hidden")) return;
+  window.soundFX.click();
+  goHome(false);
+});
+
+window.addEventListener("popstate", () => {
+  if (screens.start.classList.contains("hidden")) {
+    goHome(true);
+  }
+});
+
+if (window.location.hash === "#play") {
+  history.replaceState({ screen: "start" }, "", window.location.pathname);
+}
 
 el("numpad").addEventListener("click", (e) => {
   const btn = e.target.closest(".num-key");

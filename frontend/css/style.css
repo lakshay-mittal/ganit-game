@@ -100,6 +100,27 @@ button {
   min-width: 0;
 }
 
+.brand-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 12px;
+  transition: opacity 0.15s, transform 0.12s;
+}
+
+.brand-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.brand-text {
+  min-width: 0;
+}
+
 .brand-badge {
   background: linear-gradient(135deg, var(--saffron), var(--gold));
   color: #09121e;
