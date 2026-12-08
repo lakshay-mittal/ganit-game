@@ -10,5 +10,5 @@
    - **Google**: Enable Google, add your Google Cloud OAuth Client ID & Secret, and set the Authorized Redirect URI to `https://<your-project-ref>.supabase.co/auth/v1/callback`.
    - Under **Authentication -> URL Configuration**, add your local/production URLs (e.g. `http://localhost:8080` and your GitHub Pages URL) to **Redirect URLs**.
 4. **Add Your Keys**:
-   - Copy `config.example.js` to `config.js` (`config.js` is git-ignored).
-   - Copy your **Project URL** and **anon public key** from **Project Settings -> API** (or **Data API** / **API Keys**) and paste them into `config.js`.
+   - Copy `backend/config/config.example.js` to `backend/config/config.js` (`backend/config/config.js` is git-ignored).
+   - Copy your **Project URL** and **anon public key** from **Project Settings -> API** (or **Data API** / **API Keys**) and paste them into `backend/config/config.js`.

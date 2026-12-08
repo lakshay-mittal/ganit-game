@@ -164,7 +164,12 @@ function chooseShot(tier) {
   const cfg = TIER_CONFIG[tier];
   el("q-category").textContent = state.currentQ.category;
   el("q-reward").textContent = `Playing for ${cfg.label}`;
-  el("q-prompt").textContent = state.currentQ.prompt;
+
+  const promptEl = el("q-prompt");
+  promptEl.textContent = state.currentQ.prompt;
+  promptEl.classList.remove("pop-in");
+  void promptEl.offsetWidth;
+  promptEl.classList.add("pop-in");
 
   const input = el("answer-input");
   input.value = "";
@@ -179,15 +184,20 @@ function startTimer(durationMs) {
   state.startTime = performance.now();
   const bar = el("timer-bar");
   bar.classList.remove("urgent");
+  if (window.gplFX) window.gplFX.setUrgent(false);
   bar.style.width = "100%";
 
   state.timerId = setInterval(() => {
     const elapsed = performance.now() - state.startTime;
     const pct = Math.max(0, 100 - (elapsed / durationMs) * 100);
     bar.style.width = `${pct}%`;
-    if (pct < 30) bar.classList.add("urgent");
+    if (pct < 30) {
+      bar.classList.add("urgent");
+      if (window.gplFX) window.gplFX.setUrgent(true);
+    }
     if (elapsed >= durationMs) {
       clearInterval(state.timerId);
+      if (window.gplFX) window.gplFX.setUrgent(false);
       handleBallOutcome(false, true, elapsed);
     }
   }, 50);
@@ -199,6 +209,7 @@ function submitAnswer() {
   if (!raw) return;
 
   clearInterval(state.timerId);
+  if (window.gplFX) window.gplFX.setUrgent(false);
   const elapsed = performance.now() - state.startTime;
   const userAns = Number(raw);
   const isCorrect = !Number.isNaN(userAns) && userAns === state.currentQ.answer;
@@ -228,16 +239,19 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       badgeText = "MAXIMUM! +6";
       badgeClass = "six";
       comm = COMMENTARY.six[Math.floor(Math.random() * COMMENTARY.six.length)];
+      if (window.gplFX) window.gplFX.burstSix();
     } else if (scored === 4) {
       window.soundFX.four();
       badgeText = "CRACKING FOUR! +4";
       badgeClass = "four";
       comm = COMMENTARY.four[Math.floor(Math.random() * COMMENTARY.four.length)];
+      if (window.gplFX) window.gplFX.burstFour();
     } else {
       window.soundFX.batHit();
       badgeText = `+${scored} RUN${scored > 1 ? "S" : ""}`;
       badgeClass = "win";
       comm = COMMENTARY.run[Math.floor(Math.random() * COMMENTARY.run.length)];
+      if (window.gplFX) window.gplFX.burstRun(scored);
     }
 
     // Every 3 streak earns a Free Hit on next ball
@@ -251,6 +265,7 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       badgeText = "DOT BALL (FREE HIT SAVED YOU!)";
       badgeClass = "win";
       comm = `Answer was ${state.currentQ.answer}. Free Hit kept your stumps safe!`;
+      if (window.gplFX) window.gplFX.burstRun(0);
     } else {
       state.wickets += 1;
       state.ballLog.push("W");
@@ -259,10 +274,19 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       badgeClass = "out";
       const line = COMMENTARY.out[Math.floor(Math.random() * COMMENTARY.out.length)];
       comm = `${line} Correct answer: ${state.currentQ.answer}.`;
+      if (window.gplFX) window.gplFX.burstWicket(timedOut);
     }
   }
 
   updateHUD();
+  const scoreEl = el("score-display");
+  if (scoreEl) {
+    scoreEl.classList.remove("bump");
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add("bump");
+  }
+  const streakPill = el("streak-display")?.closest(".stat-pill");
+  if (streakPill) streakPill.classList.toggle("streak-hot", state.streak >= 3);
   el("ticker-text").textContent = comm;
 
   const badge = el("result-badge");

@@ -1,16 +1,16 @@
 :root {
-  --bg-deep: #07111e;
-  --bg-card: rgba(13, 27, 46, 0.88);
-  --bg-elevated: #142945;
-  --border: rgba(255, 255, 255, 0.1);
-  --text: #f3f7ff;
-  --muted: #93a8c7;
-  --saffron: #ff8c1a;
-  --gold: #ffd147;
-  --turf: #16c76c;
-  --turf-dark: #0e8c4b;
-  --danger: #ff4757;
-  --sky: #38bdf8;
+  --bg-deep: #061811;
+  --bg-card: rgba(11, 34, 24, 0.9);
+  --bg-elevated: #123526;
+  --border: rgba(253, 248, 239, 0.13);
+  --text: #fdf8ef;
+  --muted: #a3c2b0;
+  --saffron: #ff9f1c;
+  --gold: #ffd166;
+  --turf: #2ec476;
+  --turf-dark: #1a8f52;
+  --danger: #e63946;
+  --sky: #f4a261;
   --font-ui: "Outfit", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 }
@@ -52,9 +52,9 @@ button {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(circle at 20% 10%, rgba(255, 140, 26, 0.14), transparent 40%),
-    radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.14), transparent 42%),
-    radial-gradient(ellipse at 50% 100%, rgba(22, 199, 108, 0.18), transparent 55%);
+    radial-gradient(circle at 18% 8%, rgba(255, 159, 28, 0.16), transparent 42%),
+    radial-gradient(circle at 82% 12%, rgba(244, 162, 97, 0.14), transparent 40%),
+    radial-gradient(ellipse at 50% 100%, rgba(46, 196, 118, 0.22), transparent 58%);
   pointer-events: none;
   z-index: 0;
 }
@@ -671,7 +671,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(9, 20, 34, 0.9);
+  background: rgba(7, 24, 17, 0.92);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 14px;
@@ -1139,4 +1139,196 @@ button {
   color: var(--muted);
   padding: 20px 10px;
   font-size: 0.88rem;
+}
+
+/* --- AAA / Matiks-Style Kinetic FX & Overlays --- */
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* Skewed Broadcast / GTA-Style Impact Slash */
+.cinematic-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.cinematic-slash {
+  padding: clamp(14px, 2.5vw, 24px) clamp(28px, 6vw, 64px);
+  transform: skewX(-12deg);
+  border-radius: 10px;
+  text-align: center;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  animation: slashInOut 1.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cinematic-overlay.six .cinematic-slash {
+  background: linear-gradient(135deg, rgba(255, 159, 28, 0.94), rgba(255, 209, 102, 0.94));
+  color: #09120e;
+  border: 2px solid #fdf8ef;
+  box-shadow: 0 0 50px rgba(255, 209, 102, 0.55);
+}
+
+.cinematic-overlay.four .cinematic-slash {
+  background: linear-gradient(135deg, rgba(244, 162, 97, 0.94), rgba(233, 196, 106, 0.94));
+  color: #09120e;
+  border: 2px solid #fdf8ef;
+  box-shadow: 0 0 40px rgba(244, 162, 97, 0.5);
+}
+
+.cinematic-overlay.run .cinematic-slash {
+  background: linear-gradient(135deg, rgba(46, 196, 118, 0.92), rgba(26, 143, 82, 0.92));
+  color: #04190e;
+  border: 2px solid #fdf8ef;
+}
+
+.cinematic-overlay.out .cinematic-slash {
+  background: linear-gradient(135deg, rgba(230, 57, 70, 0.95), rgba(155, 27, 42, 0.95));
+  color: #fdf8ef;
+  border: 2px solid #ffccd5;
+  box-shadow: 0 0 55px rgba(230, 57, 70, 0.6);
+}
+
+.cinematic-text {
+  font-family: var(--font-ui);
+  font-size: clamp(1.8rem, 5vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  transform: skewX(12deg);
+}
+
+.cinematic-sub {
+  font-family: var(--font-mono);
+  font-size: clamp(0.72rem, 1.4vw, 0.95rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  margin-top: 6px;
+  opacity: 0.9;
+  transform: skewX(12deg);
+}
+
+@keyframes slashInOut {
+  0% {
+    opacity: 0;
+    transform: skewX(-12deg) scale(1.45) translateX(-60px);
+    filter: blur(6px);
+  }
+  18% {
+    opacity: 1;
+    transform: skewX(-12deg) scale(1) translateX(0);
+    filter: blur(0);
+  }
+  78% {
+    opacity: 1;
+    transform: skewX(-12deg) scale(1.03) translateX(4px);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: skewX(-12deg) scale(0.92) translateX(80px);
+    filter: blur(4px);
+  }
+}
+
+/* Camera Impact & Screen Shake */
+.app-shell.fx-punch {
+  animation: camPunch 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell.fx-shake-soft {
+  animation: camShakeSoft 0.32s ease-out;
+}
+
+.app-shell.fx-shake-hard {
+  animation: camShakeHard 0.42s ease-out;
+}
+
+@keyframes camPunch {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.018); }
+  100% { transform: scale(1); }
+}
+
+@keyframes camShakeSoft {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(4px, -2px); }
+  75% { transform: translate(-2px, 1px); }
+}
+
+@keyframes camShakeHard {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-9px, 4px) rotate(-0.4deg); }
+  30% { transform: translate(8px, -4px) rotate(0.4deg); }
+  45% { transform: translate(-7px, -2px); }
+  60% { transform: translate(6px, 3px); }
+  80% { transform: translate(-3px, 0); }
+}
+
+/* Urgent Timer Edge Vignette */
+body.time-urgent::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  box-shadow: inset 0 0 90px rgba(230, 57, 70, 0.45);
+  animation: urgentPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes urgentPulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* Matiks-Style Kinetic Math Prompt & Score Pop */
+.q-prompt.pop-in {
+  animation: promptSlam 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes promptSlam {
+  0% {
+    opacity: 0;
+    transform: perspective(600px) translateZ(60px) scale(0.88);
+    filter: brightness(1.4);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(600px) translateZ(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+.score-big.bump {
+  animation: scoreBump 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes scoreBump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); color: var(--gold); }
+  100% { transform: scale(1); }
+}
+
+.num-key {
+  transition: transform 0.08s, background 0.12s, border-color 0.12s;
+}
+
+.num-key:active {
+  transform: scale(0.92);
+  background: rgba(255, 209, 102, 0.2);
+  border-color: var(--gold);
+}
+
+.stat-pill.streak-hot {
+  border-color: var(--saffron);
+  background: rgba(255, 159, 28, 0.16);
+  box-shadow: 0 0 20px rgba(255, 159, 28, 0.28);
 }
