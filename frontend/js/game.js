@@ -133,6 +133,7 @@ function startMatch(modeKey) {
 
   showScreen("game");
   updateHUD();
+  if (window.prefetchMatchQuestions) window.prefetchMatchQuestions();
   el("ticker-text").textContent = `${MODES[modeKey].name} underway! Choose your opening shot.`;
   showPhase("shot");
 }
@@ -181,7 +182,9 @@ function updateHUD() {
 function chooseShot(tier) {
   if (state.phase !== "shot") return;
   state.currentTier = tier;
-  state.currentQ = window.generateQuestion(tier);
+  state.currentQ = window.getNextQuestion
+    ? window.getNextQuestion(tier)
+    : window.generateQuestion(tier);
 
   const cfg = TIER_CONFIG[tier];
   el("q-category").textContent = state.currentQ.category;
