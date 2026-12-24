@@ -621,6 +621,7 @@ function updateTrickDeck() {
   const coachBar = el("coach-bar");
   const progressBar = el("tour-progress-bar");
   const nextBtn = el("trick-next-btn");
+  const prevBtn = el("trick-prev-btn");
   const track = el("trick-track");
 
   if (counterEl) counterEl.textContent = `Trick ${trickIndex + 1} of ${TRICKS_DATA.length}`;
@@ -628,6 +629,10 @@ function updateTrickDeck() {
   if (coachBar) coachBar.classList.remove("celebrate", "oops");
   if (progressBar) {
     progressBar.style.width = `${Math.round(((trickIndex + 1) / TRICKS_DATA.length) * 100)}%`;
+  }
+  if (prevBtn) {
+    prevBtn.disabled = trickIndex === 0;
+    prevBtn.style.visibility = trickIndex === 0 ? "hidden" : "visible";
   }
   if (nextBtn) {
     nextBtn.textContent = trickIndex === TRICKS_DATA.length - 1 ? "Done! Let's Play 🏏" : "Next →";
@@ -665,12 +670,12 @@ function closeTricksModal() {
 }
 
 function stepTrick(delta) {
+  if (delta < 0 && trickIndex === 0) return;
   if (delta > 0 && trickIndex === TRICKS_DATA.length - 1) {
     closeTricksModal();
     return;
   }
-  const len = TRICKS_DATA.length;
-  trickIndex = (trickIndex + delta + len) % len;
+  trickIndex += delta;
   if (window.soundFX) window.soundFX.click();
   updateTrickDeck();
 }
