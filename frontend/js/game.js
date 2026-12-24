@@ -261,12 +261,14 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
 
     if (scored === 6) {
       window.soundFX.six();
+      if (window.haptic) window.haptic("win");
       badgeText = "MAXIMUM! +6";
       badgeClass = "six";
       comm = COMMENTARY.six[Math.floor(Math.random() * COMMENTARY.six.length)];
       if (window.gplFX) window.gplFX.burstSix();
     } else if (scored === 4) {
       window.soundFX.four();
+      if (window.haptic) window.haptic("win");
       badgeText = "CRACKING FOUR! +4";
       badgeClass = "four";
       comm = COMMENTARY.four[Math.floor(Math.random() * COMMENTARY.four.length)];
@@ -295,6 +297,7 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       state.wickets += 1;
       state.ballLog.push("W");
       window.soundFX.wicket();
+      if (window.haptic) window.haptic("out");
       badgeText = timedOut ? "RUN OUT! (TIME UP)" : "BOWLED! WICKET!";
       badgeClass = "out";
       const line = COMMENTARY.out[Math.floor(Math.random() * COMMENTARY.out.length)];
@@ -385,6 +388,7 @@ async function endMatch(won) {
 document.querySelectorAll(".mode-card").forEach((btn) => {
   btn.addEventListener("click", () => {
     window.soundFX.click();
+    if (window.haptic) window.haptic("tap");
     startMatch(btn.dataset.mode);
   });
 });
@@ -392,6 +396,7 @@ document.querySelectorAll(".mode-card").forEach((btn) => {
 document.querySelectorAll(".shot-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     window.soundFX.click();
+    if (window.haptic) window.haptic("tap");
     chooseShot(Number(btn.dataset.tier));
   });
 });
@@ -464,10 +469,306 @@ el("sound-toggle").addEventListener("click", () => {
   }
 });
 
-el("how-to-btn").addEventListener("click", () => el("tricks-modal").classList.remove("hidden"));
-el("close-modal-btn").addEventListener("click", () => el("tricks-modal").classList.add("hidden"));
-el("tricks-modal").addEventListener("click", (e) => {
-  if (e.target === el("tricks-modal")) el("tricks-modal").classList.add("hidden");
+const TRICKS_DATA = [
+  {
+    title: "Multiply Any 2-Digit by 11",
+    tier: "1–2 RUNS",
+    example: "54 × 11",
+    coach: "Split the digits, add them, and drop the sum right in the middle!",
+    steps: [
+      { label: "Step 1", text: "Take the two digits of 54 → 5 and 4." },
+      { label: "Step 2", text: "Add them together: 5 + 4 = 9." },
+      { label: "Answer", text: "Place 9 in the middle → 594. (If sum ≥ 10, carry 1 left!)", final: true },
+    ],
+    practice: {
+      prompt: "Your turn! What is 63 × 11?",
+      options: [683, 693, 703],
+      answer: 693,
+      praise: "Boom! 6+3=9 right in the middle → 693! Pure timing! 🏏",
+    },
+  },
+  {
+    title: "Vedic Nikhilam (Near 100)",
+    tier: "4 RUNS",
+    example: "94 × 97",
+    coach: "Don't multiply 94 × 97 directly—just use how far each is below 100!",
+    steps: [
+      { label: "Step 1", text: "Find deficits from 100: 94 is -6, 97 is -3." },
+      { label: "Step 2", text: "Cross-subtract for the left half: 94 − 3 = 91." },
+      { label: "Answer", text: "Multiply deficits for the right half: 6 × 3 = 18 → 9118.", final: true },
+    ],
+    practice: {
+      prompt: "Try one! 95 × 96 = ?",
+      options: [9120, 9020, 9220],
+      answer: 9120,
+      praise: "Cracking four! 95−4=91 and 5×4=20 → 9120! 🔥",
+    },
+  },
+  {
+    title: "Difference of Squares",
+    tier: "4 RUNS",
+    example: "47 × 53",
+    coach: "Spot the midpoint! Both numbers sit the exact same distance from 50.",
+    steps: [
+      { label: "Step 1", text: "Midpoint is 50, distance is 3 → (50 − 3)(50 + 3)." },
+      { label: "Step 2", text: "Use a² − b²: 50² − 3² = 2500 − 9." },
+      { label: "Answer", text: "Subtract 9 → 2491 in two seconds!", final: true },
+    ],
+    practice: {
+      prompt: "Quick! 38 × 42 = ?",
+      options: [1596, 1586, 1604],
+      answer: 1596,
+      praise: "Spot on! 40² − 2² = 1600 − 4 = 1596! ⚡",
+    },
+  },
+  {
+    title: "Same Tens, Units Sum to 10",
+    tier: "6 RUNS",
+    example: "73 × 77",
+    coach: "When the tens digit matches and ones add to 10, this Vedic sutra is pure magic.",
+    steps: [
+      { label: "Step 1", text: "Multiply tens digit by the next number: 7 × (7+1) = 56." },
+      { label: "Step 2", text: "Multiply the ones digits: 3 × 7 = 21." },
+      { label: "Answer", text: "Join them side by side → 5621.", final: true },
+    ],
+    practice: {
+      prompt: "Smash this six! 64 × 66 = ?",
+      options: [4224, 4124, 4214],
+      answer: 4224,
+      praise: "MAXIMUM! 6×7=42 and 4×6=24 → 4224! 🚀",
+    },
+  },
+  {
+    title: "Shakuntala Devi Cube Roots",
+    tier: "6 RUNS",
+    example: "∛19,683",
+    coach: "You only need the last digit and the leading digits before the last 3!",
+    steps: [
+      { label: "Step 1", text: "Ends in 3 → unit digit is 7 (since 7³ = 343 ends in 3)." },
+      { label: "Step 2", text: "Drop last 3 digits → 19 sits between 2³(8) and 3³(27) → tens digit 2." },
+      { label: "Answer", text: "Combine tens (2) and units (7) → 27!", final: true },
+    ],
+    practice: {
+      prompt: "Find ∛15,625 (hint: ends in 5!)",
+      options: [25, 35, 15],
+      answer: 25,
+      praise: "Genius! 15 sits between 2³(8) and 3³(27), ends in 5 → 25! 🏆",
+    },
+  },
+  {
+    title: "Train Speed (km/h → m/s)",
+    tier: "6 RUNS",
+    example: "90 km/h → ? m/s",
+    coach: "For Vande Bharat questions, remember the magic fraction 5/18!",
+    steps: [
+      { label: "Step 1", text: "Divide km/h by 18: 90 ÷ 18 = 5." },
+      { label: "Step 2", text: "Multiply by 5 → 5 × 5 = 25 m/s." },
+      { label: "Answer", text: "Multiply m/s by seconds to get total meters covered!", final: true },
+    ],
+    practice: {
+      prompt: "72 km/h in m/s = ?",
+      options: [18, 20, 24],
+      answer: 20,
+      praise: "72 ÷ 18 = 4, 4 × 5 = 20 m/s! You're ready for the crease! 🎯",
+    },
+  },
+];
+
+let trickIndex = 0;
+let trickTouchStartX = 0;
+
+function buildTrickTrack() {
+  const track = el("trick-track");
+  if (!track) return;
+  track.innerHTML = TRICKS_DATA.map(
+    (t, idx) => `
+    <div class="trick-slide-card ${idx === trickIndex ? "active" : ""}" data-slide="${idx}">
+      <div class="trick-title-row">
+        <div class="trick-title">${t.title}</div>
+        <span class="trick-tier-pill">${t.tier}</span>
+      </div>
+      <div class="trick-example">${t.example}</div>
+      <div class="trick-steps">
+        ${t.steps
+          .map(
+            (s) => `
+          <div class="trick-step ${s.final ? "final" : ""}">
+            <span class="trick-step-num">${s.label}</span>
+            <span>${s.text}</span>
+          </div>`
+          )
+          .join("")}
+      </div>
+      <div class="trick-practice">
+        <div class="practice-label">🎯 TRY IT: ${t.practice.prompt}</div>
+        <div class="practice-options">
+          ${t.practice.options
+            .map(
+              (opt) =>
+                `<button class="practice-opt" type="button" data-val="${opt}">${opt}</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+    </div>`
+  ).join("");
+}
+
+function updateTrickDeck() {
+  const t = TRICKS_DATA[trickIndex];
+  const counterEl = el("trick-counter");
+  const speechEl = el("coach-speech");
+  const coachBar = el("coach-bar");
+  const progressBar = el("tour-progress-bar");
+  const nextBtn = el("trick-next-btn");
+  const track = el("trick-track");
+
+  if (counterEl) counterEl.textContent = `Trick ${trickIndex + 1} of ${TRICKS_DATA.length}`;
+  if (speechEl) speechEl.textContent = t.coach;
+  if (coachBar) coachBar.classList.remove("celebrate", "oops");
+  if (progressBar) {
+    progressBar.style.width = `${Math.round(((trickIndex + 1) / TRICKS_DATA.length) * 100)}%`;
+  }
+  if (nextBtn) {
+    nextBtn.textContent = trickIndex === TRICKS_DATA.length - 1 ? "Done! Let's Play 🏏" : "Next →";
+  }
+
+  if (track) {
+    track.classList.remove("dragging");
+    track.style.transform = `translateX(-${trickIndex * 100}%)`;
+    track.querySelectorAll(".trick-slide-card").forEach((c, idx) => {
+      c.classList.toggle("active", idx === trickIndex);
+    });
+  }
+
+  const dotsEl = el("trick-dots");
+  if (dotsEl) {
+    dotsEl.innerHTML = TRICKS_DATA.map(
+      (_, idx) =>
+        `<button class="trick-dot ${idx === trickIndex ? "active" : ""}" type="button" data-idx="${idx}" aria-label="Trick ${idx + 1}"></button>`
+    ).join("");
+  }
+}
+
+function openTricksModal() {
+  if (window.soundFX) window.soundFX.click();
+  trickIndex = 0;
+  buildTrickTrack();
+  updateTrickDeck();
+  const modal = el("tricks-modal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeTricksModal() {
+  const modal = el("tricks-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function stepTrick(delta) {
+  if (delta > 0 && trickIndex === TRICKS_DATA.length - 1) {
+    closeTricksModal();
+    return;
+  }
+  const len = TRICKS_DATA.length;
+  trickIndex = (trickIndex + delta + len) % len;
+  if (window.soundFX) window.soundFX.click();
+  updateTrickDeck();
+}
+
+el("how-to-btn")?.addEventListener("click", openTricksModal);
+el("home-mascot")?.addEventListener("click", openTricksModal);
+el("close-modal-btn")?.addEventListener("click", closeTricksModal);
+el("tricks-modal")?.addEventListener("click", (e) => {
+  if (e.target === el("tricks-modal")) closeTricksModal();
+});
+el("trick-prev-btn")?.addEventListener("click", () => stepTrick(-1));
+el("trick-next-btn")?.addEventListener("click", () => stepTrick(1));
+
+el("trick-track")?.addEventListener("click", (e) => {
+  const optBtn = e.target.closest(".practice-opt");
+  if (!optBtn) return;
+  const slide = optBtn.closest(".trick-slide-card");
+  const idx = slide ? Number(slide.dataset.slide) : trickIndex;
+  const t = TRICKS_DATA[idx];
+  const val = Number(optBtn.dataset.val);
+  const coachBar = el("coach-bar");
+  const speechEl = el("coach-speech");
+
+  slide.querySelectorAll(".practice-opt").forEach((b) => b.classList.remove("correct", "wrong"));
+
+  if (val === t.practice.answer) {
+    optBtn.classList.add("correct");
+    if (window.soundFX) window.soundFX.four();
+    if (coachBar) {
+      coachBar.classList.remove("oops");
+      coachBar.classList.add("celebrate");
+    }
+    if (speechEl) speechEl.textContent = t.practice.praise;
+  } else {
+    optBtn.classList.add("wrong");
+    if (window.soundFX) window.soundFX.click();
+    if (coachBar) {
+      coachBar.classList.remove("celebrate");
+      coachBar.classList.add("oops");
+    }
+    if (speechEl) speechEl.textContent = `Not quite! Follow Step 1 & Step 2 above and try again!`;
+  }
+});
+
+el("trick-dots")?.addEventListener("click", (e) => {
+  const dot = e.target.closest(".trick-dot");
+  if (!dot) return;
+  const nextIdx = Number(dot.dataset.idx);
+  if (nextIdx === trickIndex) return;
+  trickIndex = nextIdx;
+  if (window.soundFX) window.soundFX.click();
+  updateTrickDeck();
+});
+
+el("trick-stage")?.addEventListener(
+  "touchstart",
+  (e) => {
+    trickTouchStartX = e.changedTouches[0].clientX;
+    el("trick-track")?.classList.add("dragging");
+  },
+  { passive: true }
+);
+el("trick-stage")?.addEventListener(
+  "touchmove",
+  (e) => {
+    const track = el("trick-track");
+    const stage = el("trick-stage");
+    if (!track || !stage) return;
+    const dx = e.changedTouches[0].clientX - trickTouchStartX;
+    const pctOffset = (dx / stage.clientWidth) * 100;
+    track.style.transform = `translateX(calc(-${trickIndex * 100}% + ${pctOffset}%))`;
+  },
+  { passive: true }
+);
+el("trick-stage")?.addEventListener(
+  "touchend",
+  (e) => {
+    const dx = e.changedTouches[0].clientX - trickTouchStartX;
+    if (Math.abs(dx) > 45) {
+      if (dx < 0 && trickIndex < TRICKS_DATA.length - 1) {
+        trickIndex += 1;
+        if (window.soundFX) window.soundFX.click();
+      } else if (dx > 0 && trickIndex > 0) {
+        trickIndex -= 1;
+        if (window.soundFX) window.soundFX.click();
+      }
+    }
+    updateTrickDeck();
+  },
+  { passive: true }
+);
+
+document.addEventListener("keydown", (e) => {
+  const modal = el("tricks-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  if (e.key === "ArrowRight") stepTrick(1);
+  if (e.key === "ArrowLeft") stepTrick(-1);
+  if (e.key === "Escape") closeTricksModal();
 });
 
 // --- Auth & Leaderboard UI ---

@@ -7,10 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
   <div class="stadium-bg"></div>
+  <canvas id="ambient-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
   <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 
   <div id="cinematic-overlay" class="cinematic-overlay hidden" aria-hidden="true">
@@ -77,6 +78,24 @@
         <span id="account-status-text">Playing as Guest (scores saved on this device)</span>
         <button id="account-status-action" class="link-btn">Sign in with Google / Email</button>
       </div>
+
+      <!-- Platform Mascot (Coach Ganit) -->
+      <button id="home-mascot" class="home-mascot" type="button" title="Open Mental Math Tricks">
+        <div class="mascot-avatar" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="44" height="44">
+            <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>
+            <path d="M14 24 Q32 10 50 24 Z" fill="#4f46e5"/>
+            <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
+            <circle cx="24" cy="33" r="2.6" fill="#0f172a"/>
+            <circle cx="40" cy="33" r="2.6" fill="#0f172a"/>
+            <path d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="51" cy="46" r="7" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <div class="mascot-bubble">
+          <strong>Coach Ganit:</strong> Need 150 km/h speed? <span class="mascot-cta">Learn Tricks →</span>
+        </div>
+      </button>
     </section>
 
     <!-- Active Match Screen -->
@@ -232,41 +251,44 @@
       </div>
     </section>
 
-    <!-- Tricks Guide Modal -->
+    <!-- Tricks Guide Modal (Duolingo-Style Mascot Guided Tour) -->
     <div id="tricks-modal" class="modal hidden" role="dialog" aria-modal="true">
-      <div class="modal-card">
+      <div class="modal-card tricks-modal-card">
         <div class="modal-header">
-          <h3>📖 Desi Mental Math Playbook</h3>
-          <button id="close-modal-btn" class="icon-btn">✕</button>
+          <div class="tour-header-left">
+            <h3>📖 Coach Ganit's Guided Tour</h3>
+            <span id="trick-counter" class="trick-counter">Trick 1 of 6</span>
+          </div>
+          <button id="close-modal-btn" class="icon-btn" type="button" aria-label="Close Tricks">✕</button>
         </div>
-        <div class="modal-body">
-          <div class="guide-item">
-            <h4>1. Vedic Nikhilam (Near 100)</h4>
-            <p><code>94 × 97</code>: Deficits from 100 are <code>-6</code> and <code>-3</code>.<br />
-            Left: <code>94 - 3 = 91</code>. Right: <code>6 × 3 = 18</code> → <strong>9118</strong>.</p>
+
+        <div class="tour-progress-track">
+          <div id="tour-progress-bar" class="tour-progress-bar"></div>
+        </div>
+
+        <div id="coach-bar" class="coach-bar">
+          <div class="mascot-avatar small" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="46" height="46">
+              <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>
+              <path d="M14 24 Q32 10 50 24 Z" fill="#4f46e5"/>
+              <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
+              <circle class="eye-left" cx="24" cy="33" r="2.6" fill="#0f172a"/>
+              <circle class="eye-right" cx="40" cy="33" r="2.6" fill="#0f172a"/>
+              <path class="coach-mouth" d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="51" cy="46" r="7" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
+            </svg>
           </div>
-          <div class="guide-item">
-            <h4>2. Difference of Squares</h4>
-            <p><code>47 × 53</code>: Both are 3 away from 50.<br />
-            <code>50² - 3² = 2500 - 9</code> → <strong>2491</strong>.</p>
-          </div>
-          <div class="guide-item">
-            <h4>3. Multiply by 11</h4>
-            <p><code>54 × 11</code>: Put <code>5+4=9</code> between 5 and 4 → <strong>594</strong>. (Carry if sum ≥ 10!)</p>
-          </div>
-          <div class="guide-item">
-            <h4>4. Same Tens, Units Sum to 10</h4>
-            <p><code>73 × 77</code>: Left: <code>7 × 8 = 56</code>. Right: <code>3 × 7 = 21</code> → <strong>5621</strong>.</p>
-          </div>
-          <div class="guide-item">
-            <h4>5. Shakuntala Devi Cube Roots</h4>
-            <p><code>∛19683</code>: Ends in <code>3</code> → unit digit is <code>7</code> (since 7³=343).<br />
-            Drop last 3 digits → <code>19</code> is between <code>2³(8)</code> and <code>3³(27)</code> → tens digit <code>2</code> → <strong>27</strong>!</p>
-          </div>
-          <div class="guide-item">
-            <h4>6. Train Speed (km/h → m/s)</h4>
-            <p>Divide by <code>18</code> and multiply by <code>5</code>. E.g. <code>90 km/h = 25 m/s</code>.</p>
-          </div>
+          <div id="coach-speech" class="coach-speech"></div>
+        </div>
+
+        <div id="trick-stage" class="trick-stage">
+          <div id="trick-track" class="trick-track"></div>
+        </div>
+
+        <div class="trick-nav">
+          <button id="trick-prev-btn" class="secondary-btn" type="button">← Prev</button>
+          <div id="trick-dots" class="trick-dots"></div>
+          <button id="trick-next-btn" class="primary-btn" type="button">Next →</button>
         </div>
       </div>
     </div>
@@ -336,9 +358,9 @@
   <script src="../backend/config/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/audio.js"></script>
-  <script src="js/fx.js"></script>
-  <script src="js/questions.js"></script>
-  <script src="js/ai-questions.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/fx.js?v=9"></script>
+  <script src="js/questions.js?v=7"></script>
+  <script src="js/ai-questions.js?v=7"></script>
+  <script src="js/game.js?v=9"></script>
 </body>
 </html>

@@ -317,10 +317,10 @@
     burstSix() {
       const cx = w * 0.5;
       const cy = h * 0.45;
-      emitRing(cx, cy, "#ffd166", Math.min(w, h) * 0.48, 7);
-      emitRing(cx, cy, "#ff9f1c", Math.min(w, h) * 0.32, 4);
-      emitParticles(cx, cy, ["#ffd166", "#ff9f1c", "#fdf8ef", "#2ec476"], 65, 3.5, 11, 0.14);
-      emitStreaks("#ffd166", 18);
+      emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.48, 7);
+      emitRing(cx, cy, "#2563eb", Math.min(w, h) * 0.32, 4);
+      emitParticles(cx, cy, ["#4f46e5", "#2563eb", "#0d9488", "#0284c7"], 65, 3.5, 11, 0.14);
+      emitStreaks("#4f46e5", 18);
       // Soaring parabolic sixer trajectory
       launchBall({
         x: w * 0.15,
@@ -329,7 +329,7 @@
         vy: -h * 0.017,
         gravity: h * 0.00028,
         radius: 10,
-        trailColor: "#ffd166",
+        trailColor: "#4f46e5",
         maxTrail: 20,
         decay: 0.006,
       });
@@ -340,9 +340,9 @@
     burstFour() {
       const cx = w * 0.5;
       const cy = h * 0.48;
-      emitRing(cx, cy, "#f4a261", Math.min(w, h) * 0.36, 5);
-      emitParticles(cx, cy, ["#f4a261", "#ffd166", "#2ec476"], 40, 3, 9, 0.12);
-      emitStreaks("#f4a261", 12);
+      emitRing(cx, cy, "#0284c7", Math.min(w, h) * 0.36, 5);
+      emitParticles(cx, cy, ["#0284c7", "#2563eb", "#0d9488"], 40, 3, 9, 0.12);
+      emitStreaks("#0284c7", 12);
       // Fast turf-skimming boundary drive
       launchBall({
         x: w * 0.12,
@@ -351,7 +351,7 @@
         vy: -h * 0.003,
         gravity: h * 0.00012,
         radius: 9,
-        trailColor: "#f4a261",
+        trailColor: "#0284c7",
         maxTrail: 18,
         decay: 0.007,
       });
@@ -397,4 +397,230 @@
       document.body.classList.toggle("time-urgent", Boolean(isUrgent));
     },
   };
+})();
+
+// Classy Slow Ambient Cricket Bat/Ball + Math Symbols Background (Homepage)
+(function () {
+  const ambCanvas = document.getElementById("ambient-canvas");
+  if (!ambCanvas) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const ctx = ambCanvas.getContext("2d");
+  const SYMBOLS = ["×", "÷", "√", "∛", "π", "∑", "%", "∞", "²", "+", "−"];
+
+  let w = 0;
+  let h = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let glyphs = [];
+  let motifs = [];
+  let arcs = [];
+  let t = 0;
+
+  function initEntities() {
+    glyphs = Array.from({ length: 26 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.16,
+      vy: -0.14 - Math.random() * 0.2,
+      size: 18 + Math.random() * 22,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.0025,
+      alpha: 0.14 + Math.random() * 0.12,
+      char: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+      accent: Math.random() < 0.45,
+    }));
+
+    motifs = Array.from({ length: 4 }, (_, i) => ({
+      x: ((i + 0.5) / 4) * w + (Math.random() - 0.5) * 90,
+      y: (0.22 + (i % 2) * 0.52) * h,
+      scale: 0.75 + Math.random() * 0.35,
+      angle: -0.45 + (Math.random() - 0.5) * 0.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.005 + Math.random() * 0.004,
+      sym: SYMBOLS[(i * 3) % SYMBOLS.length],
+    }));
+
+    arcs = [
+      { x0: -40, y0: h * 0.78, cx: w * 0.45, cy: h * 0.18, x1: w + 40, y1: h * 0.52, p: 0.15, sp: 0.00055 },
+      { x0: w + 40, y0: h * 0.85, cx: w * 0.52, cy: h * 0.28, x1: -40, y1: h * 0.42, p: 0.65, sp: 0.00042 },
+    ];
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    ambCanvas.width = Math.floor(w * dpr);
+    ambCanvas.height = Math.floor(h * dpr);
+    ambCanvas.style.width = `${w}px`;
+    ambCanvas.style.height = `${h}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initEntities();
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  function quadPoint(p, x0, y0, cx, cy, x1, y1) {
+    const u = 1 - p;
+    return {
+      x: u * u * x0 + 2 * u * p * cx + p * p * x1,
+      y: u * u * y0 + 2 * u * p * cy + p * p * y1,
+    };
+  }
+
+  function drawBatBallMotif(m) {
+    const floatY = Math.sin(t * m.speed + m.phase) * 10;
+    const tilt = Math.sin(t * m.speed * 0.7 + m.phase) * 0.06;
+
+    ctx.save();
+    ctx.translate(m.x, m.y + floatY);
+    ctx.rotate(m.angle + tilt);
+    ctx.scale(m.scale, m.scale);
+
+    // Subtle geometric cricket bat (line art)
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.2)";
+    ctx.fillStyle = "rgba(79, 70, 229, 0.05)";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    // Handle
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -46, 7, 22, 3);
+    ctx.stroke();
+    // Blade
+    ctx.beginPath();
+    ctx.roundRect(-11, -24, 22, 58, 5);
+    ctx.fill();
+    ctx.stroke();
+    // Center ridge
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(0, 30);
+    ctx.stroke();
+
+    // Fused stitched cricket ball orbiting gently beside the sweet spot
+    const bx = 26 + Math.cos(t * 0.008 + m.phase) * 5;
+    const by = 4 + Math.sin(t * 0.008 + m.phase) * 5;
+    ctx.strokeStyle = "rgba(220, 38, 38, 0.34)";
+    ctx.fillStyle = "rgba(220, 38, 38, 0.12)";
+    ctx.beginPath();
+    ctx.arc(bx, by, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Seam curve
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, -0.8, 1.4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Math symbol inside/beside the ball
+    ctx.fillStyle = "rgba(79, 70, 229, 0.42)";
+    ctx.font = '800 14px "JetBrains Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(m.sym, bx, by);
+
+    ctx.restore();
+  }
+
+  function loop() {
+    const startScreen = document.getElementById("start-screen");
+    const onHome = startScreen && !startScreen.classList.contains("hidden");
+    ambCanvas.style.opacity = onHome ? "1" : "0";
+
+    if (onHome) {
+      t += 1;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Slow dotted trajectory arcs with gliding cricket ball
+      arcs.forEach((a) => {
+        ctx.save();
+        ctx.strokeStyle = "rgba(79, 70, 229, 0.18)";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(a.x0, a.y0);
+        ctx.quadraticCurveTo(a.cx, a.cy, a.x1, a.y1);
+        ctx.stroke();
+        ctx.restore();
+
+        a.p = (a.p + a.sp) % 1;
+        const pt = quadPoint(a.p, a.x0, a.y0, a.cx, a.cy, a.x1, a.y1);
+        ctx.save();
+        ctx.fillStyle = "rgba(220, 38, 38, 0.42)";
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.65)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 2. Classy bat + ball + math symbol motifs
+      motifs.forEach(drawBatBallMotif);
+
+      // 3. Gently floating math glyphs
+      glyphs.forEach((g) => {
+        g.x += g.vx + Math.sin(t * 0.008 + g.y * 0.01) * 0.08;
+        g.y += g.vy;
+        g.rot += g.vRot;
+
+        if (g.y < -30) {
+          g.y = h + 30;
+          g.x = Math.random() * w;
+        }
+        if (g.x < -30) g.x = w + 30;
+        if (g.x > w + 30) g.x = -30;
+
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(g.rot);
+        ctx.fillStyle = g.accent
+          ? `rgba(79, 70, 229, ${g.alpha * 1.2})`
+          : `rgba(15, 23, 42, ${g.alpha})`;
+        ctx.font = `700 ${Math.round(g.size)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(g.char, 0, 0);
+        ctx.restore();
+      });
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+
+// Tactile Haptics (Mobile Vibration + Interactive 3D Card Sheen)
+(function () {
+  window.haptic = function (type = "tap") {
+    if (!navigator.vibrate) return;
+    if (type === "tap") navigator.vibrate(10);
+    else if (type === "win") navigator.vibrate([16, 28, 22]);
+    else if (type === "out") navigator.vibrate([38, 25, 38]);
+  };
+
+  const canHover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+  if (!canHover) return;
+
+  document.querySelectorAll(".mode-card, .shot-btn").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const rx = ((y / rect.height) - 0.5) * -5;
+      const ry = ((x / rect.width) - 0.5) * 6;
+      card.style.setProperty("--mx", `${x}px`);
+      card.style.setProperty("--my", `${y}px`);
+      card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+    });
+
+    card.addEventListener("pointerleave", () => {
+      card.style.transform = "";
+    });
+  });
 })();
