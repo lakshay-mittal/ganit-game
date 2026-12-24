@@ -460,7 +460,12 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Sound toggle & Tricks modal
+// Sound & Music toggles
+el("music-toggle")?.addEventListener("click", () => {
+  const on = window.soundFX.toggleMusic();
+  el("music-toggle").textContent = on ? "🎵" : "🎵✕";
+});
+
 el("sound-toggle").addEventListener("click", () => {
   window.soundFX.enabled = !window.soundFX.enabled;
   el("sound-toggle").textContent = window.soundFX.enabled ? "🔊" : "🔇";

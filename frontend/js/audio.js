@@ -1,15 +1,24 @@
-// Lightweight Web Audio API sound effects (no external files required)
+// Lightweight Web Audio API sound effects + 124 BPM Math-Cricket Techno Sequencer
 class SoundFX {
   constructor() {
     this.enabled = true;
+    this.musicEnabled = true;
+    this.musicPlaying = false;
     this.ctx = null;
+    this._musicTimer = null;
+    this._step = 0;
+    this._noiseBuffer = null;
     this._bindUnlock();
   }
 
   _bindUnlock() {
     if (typeof window === "undefined") return;
     const unlock = () => {
-      this._ensureContext();
+      this._ensureContext().then(() => {
+        if (this.musicEnabled && !this.musicPlaying) {
+          this.startMusic();
+        }
+      });
     };
     window.addEventListener("pointerdown", unlock, { once: true, passive: true });
     window.addEventListener("keydown", unlock, { once: true, passive: true });
@@ -24,6 +33,18 @@ class SoundFX {
       return this.ctx.resume().catch(() => {});
     }
     return Promise.resolve();
+  }
+
+  _getNoiseBuffer() {
+    if (this._noiseBuffer || !this.ctx) return this._noiseBuffer;
+    const bufferSize = this.ctx.sampleRate * 0.1;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this._noiseBuffer = buffer;
+    return buffer;
   }
 
   _scheduleTone(freq, duration, type, gainVal, delay) {
@@ -58,6 +79,148 @@ class SoundFX {
     }
   }
 
+  // --- Techno Background Music (124 BPM: Driving Kick + Math Arp + Stadium Chords) ---
+  _playKick(now) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  _playHat(now, accent = false) {
+    const buf = this._getNoiseBuffer();
+    if (!buf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(7000, now);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(accent ? 0.045 : 0.02, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+    src.stop(now + 0.04);
+  }
+
+  _playArp(now, freq) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq, now);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+    gain.gain.setValueAtTime(0.042, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  _playStadiumStab(now, freqs) {
+    freqs.forEach((f) => {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, now);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(950, now);
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.46);
+    });
+  }
+
+  _tickMusic() {
+    if (!this.ctx || this.ctx.state !== "running" || !this.musicEnabled) return;
+    const now = this.ctx.currentTime + 0.02;
+    const step = this._step % 64;
+    const bar = Math.floor(step / 16);
+    const beatStep = step % 16;
+
+    // 4-on-the-floor techno kick
+    if (beatStep % 4 === 0) {
+      this._playKick(now);
+    }
+
+    // Off-beat crisp hi-hat + subtle 16th pulse
+    if (beatStep % 4 === 2) {
+      this._playHat(now, true);
+    } else if (beatStep % 2 === 1) {
+      this._playHat(now, false);
+    }
+
+    // Mathematical 16th-note arpeggio (Am -> F -> C -> G)
+    const arpRoots = [
+      [220.0, 261.63, 329.63, 392.0, 440.0, 329.63, 293.66, 261.63], // Am
+      [174.61, 220.0, 261.63, 349.23, 392.0, 261.63, 220.0, 196.0], // F
+      [196.0, 261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63], // C
+      [196.0, 246.94, 293.66, 392.0, 440.0, 293.66, 246.94, 220.0], // G
+    ];
+    const pattern = arpRoots[bar];
+    this._playArp(now, pattern[beatStep % pattern.length]);
+
+    // Stadium anthem chord stabs on bar downbeats & syncopated 10th step
+    const chords = [
+      [110.0, 220.0, 261.63, 329.63],
+      [87.31, 174.61, 220.0, 261.63],
+      [130.81, 261.63, 329.63, 392.0],
+      [98.0, 196.0, 246.94, 293.66],
+    ];
+    if (beatStep === 0 || beatStep === 10) {
+      this._playStadiumStab(now, chords[bar]);
+    }
+
+    this._step = (this._step + 1) % 64;
+  }
+
+  startMusic() {
+    if (this.musicPlaying || !this.musicEnabled) return;
+    this._ensureContext().then(() => {
+      if (this.musicPlaying || !this.musicEnabled) return;
+      this.musicPlaying = true;
+      const stepMs = 121; // ~124 BPM 16th-note grid
+      this._musicTimer = setInterval(() => this._tickMusic(), stepMs);
+    });
+  }
+
+  stopMusic() {
+    this.musicPlaying = false;
+    if (this._musicTimer) {
+      clearInterval(this._musicTimer);
+      this._musicTimer = null;
+    }
+  }
+
+  toggleMusic() {
+    this.musicEnabled = !this.musicEnabled;
+    if (this.musicEnabled) {
+      this.startMusic();
+    } else {
+      this.stopMusic();
+    }
+    return this.musicEnabled;
+  }
+
+  // --- Game SFX ---
   click() {
     this._tone(660, 0.05, "triangle", 0.16);
   }
