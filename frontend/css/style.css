@@ -1311,21 +1311,58 @@ code,
   cursor: not-allowed;
 }
 
+.req-star {
+  font-style: normal;
+  color: var(--danger);
+}
+
+.phone-input-group {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.country-select {
+  width: auto;
+  min-width: 108px;
+  flex-shrink: 0;
+  padding: 11px 8px;
+  cursor: pointer;
+}
+
+.phone-number-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .profile-save-status {
-  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
   font-weight: 600;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.profile-save-status.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .profile-save-status.ok {
   color: var(--sky);
   background: rgba(47, 107, 255, 0.14);
+  border: 1px solid rgba(47, 107, 255, 0.25);
 }
 
 .profile-save-status.err {
   color: var(--danger);
   background: rgba(255, 71, 87, 0.14);
+  border: 1px solid rgba(255, 71, 87, 0.25);
 }
 
 .profile-name {

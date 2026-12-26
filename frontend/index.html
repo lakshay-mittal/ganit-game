@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=40" />
+  <link rel="stylesheet" href="/css/style.css?v=42" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -415,10 +415,26 @@
               <input id="profile-email-input" type="email" class="auth-input" readonly />
             </label>
 
-            <label class="profile-field">
-              <span>Phone Number (optional)</span>
-              <input id="profile-phone-input" type="tel" class="auth-input" placeholder="+91 98765 43210" maxlength="20" />
-            </label>
+            <div class="profile-field">
+              <span>Phone Number <em class="req-star">*</em></span>
+              <div class="phone-input-group">
+                <select id="profile-country-code" class="auth-input country-select" aria-label="Country code">
+                  <option value="IN" data-dial="+91" selected>🇮🇳 +91</option>
+                  <option value="US" data-dial="+1">🇺🇸 +1</option>
+                  <option value="GB" data-dial="+44">🇬🇧 +44</option>
+                  <option value="AE" data-dial="+971">🇦🇪 +971</option>
+                  <option value="SG" data-dial="+65">🇸🇬 +65</option>
+                  <option value="AU" data-dial="+61">🇦🇺 +61</option>
+                  <option value="CA" data-dial="+1">🇨🇦 +1</option>
+                  <option value="DE" data-dial="+49">🇩🇪 +49</option>
+                  <option value="FR" data-dial="+33">🇫🇷 +33</option>
+                  <option value="JP" data-dial="+81">🇯🇵 +81</option>
+                  <option value="SA" data-dial="+966">🇸🇦 +966</option>
+                  <option value="NZ" data-dial="+64">🇳🇿 +64</option>
+                </select>
+                <input id="profile-phone-input" type="tel" class="auth-input phone-number-input" placeholder="98765 43210" maxlength="20" required autocomplete="tel-national" />
+              </div>
+            </div>
 
             <div id="profile-save-status" class="profile-save-status hidden" role="status"></div>
             <button id="save-profile-btn" type="submit" class="primary-btn auth-submit">Save Profile</button>
@@ -476,12 +492,13 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.18/bundle/libphonenumber-js.min.js"></script>
   <script src="/backend/config/config.js"></script>
-  <script src="/js/supabase-client.js?v=33"></script>
+  <script src="/js/supabase-client.js?v=34"></script>
   <script src="/js/audio.js?v=35"></script>
   <script src="/js/fx.js?v=34"></script>
   <script src="/js/questions.js?v=36"></script>
   <script src="/js/ai-questions.js?v=21"></script>
-  <script src="/js/game.js?v=36"></script>
+  <script src="/js/game.js?v=37"></script>
 </body>
 </html>

@@ -1037,6 +1037,39 @@ function applyHeaderProfile(name, avatarUrl) {
   }
 }
 
+function parseAndValidatePhone(rawInput, countryIso, dialCode) {
+  const trimmed = String(rawInput || "").trim();
+  if (!trimmed) {
+    return { valid: false, error: "Phone number is required." };
+  }
+  if (!/^[0-9+\s().-]+$/.test(trimmed)) {
+    return { valid: false, error: "Use only digits, spaces, brackets, or hyphens." };
+  }
+
+  if (window.libphonenumber?.parsePhoneNumberFromString) {
+    const parsed = window.libphonenumber.parsePhoneNumberFromString(trimmed, countryIso || "IN");
+    if (!parsed || !parsed.isValid()) {
+      const hint = countryIso === "IN" ? " (10-digit Indian mobile number)" : "";
+      return { valid: false, error: `Enter a valid phone number for ${countryIso || "IN"}${hint}.` };
+    }
+    return { valid: true, e164: parsed.number };
+  }
+
+  const digits = trimmed.replace(/\D/g, "");
+  if (countryIso === "IN") {
+    const localDigits = digits.startsWith("91") && digits.length === 12 ? digits.slice(2) : digits;
+    if (!/^[6-9]\d{9}$/.test(localDigits)) {
+      return { valid: false, error: "Enter a valid 10-digit Indian mobile number." };
+    }
+    return { valid: true, e164: `+91${localDigits}` };
+  }
+
+  if (digits.length < 7 || digits.length > 15) {
+    return { valid: false, error: "Enter a valid phone number." };
+  }
+  return { valid: true, e164: trimmed.startsWith("+") ? `+${digits}` : `${dialCode || "+91"}${digits}` };
+}
+
 function populateProfileForm(profile) {
   if (!profile) return;
   pendingAvatarUrl = safeAvatarUrl(profile.avatarUrl);
@@ -1045,7 +1078,25 @@ function populateProfileForm(profile) {
   el("profile-avatar-remove")?.classList.toggle("hidden", !pendingAvatarUrl);
   if (el("profile-name-input")) el("profile-name-input").value = profile.displayName || "";
   if (el("profile-email-input")) el("profile-email-input").value = profile.email || "";
-  if (el("profile-phone-input")) el("profile-phone-input").value = profile.phone || "";
+
+  const countrySel = el("profile-country-code");
+  const phoneInput = el("profile-phone-input");
+  const rawPhone = String(profile.phone || "").trim();
+  if (countrySel && phoneInput) {
+    if (rawPhone && window.libphonenumber?.parsePhoneNumberFromString) {
+      const parsed = window.libphonenumber.parsePhoneNumberFromString(rawPhone, "IN");
+      if (parsed && parsed.country && countrySel.querySelector(`option[value="${parsed.country}"]`)) {
+        countrySel.value = parsed.country;
+        phoneInput.value = parsed.nationalNumber || rawPhone;
+      } else {
+        countrySel.value = "IN";
+        phoneInput.value = rawPhone;
+      }
+    } else {
+      countrySel.value = "IN";
+      phoneInput.value = rawPhone.startsWith("+91") ? rawPhone.slice(3).trim() : rawPhone;
+    }
+  }
   el("profile-save-status")?.classList.add("hidden");
 }
 
@@ -1236,38 +1287,60 @@ el("profile-avatar-remove")?.addEventListener("click", () => {
   el("profile-avatar-remove")?.classList.add("hidden");
 });
 
+let profileStatusTimer = null;
+
+function showProfileStatus(type, message, autoHideMs = 0) {
+  const statusEl = el("profile-save-status");
+  if (!statusEl) return;
+  if (profileStatusTimer) {
+    clearTimeout(profileStatusTimer);
+    profileStatusTimer = null;
+  }
+  statusEl.className = `profile-save-status ${type}`;
+  statusEl.textContent = message;
+  statusEl.classList.remove("hidden");
+  requestAnimationFrame(() => statusEl.classList.add("visible"));
+
+  if (autoHideMs > 0) {
+    profileStatusTimer = setTimeout(() => {
+      statusEl.classList.remove("visible");
+      profileStatusTimer = setTimeout(() => {
+        statusEl.classList.add("hidden");
+        profileStatusTimer = null;
+      }, 320);
+    }, autoHideMs);
+  }
+}
+
 el("profile-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  const statusEl = el("profile-save-status");
   const displayName = el("profile-name-input")?.value.trim() || "Player";
-  const phone = el("profile-phone-input")?.value.trim() || "";
+  const countrySel = el("profile-country-code");
+  const countryIso = countrySel?.value || "IN";
+  const dialCode = countrySel?.selectedOptions?.[0]?.dataset?.dial || "+91";
+  const rawPhone = el("profile-phone-input")?.value || "";
+
+  const phoneCheck = parseAndValidatePhone(rawPhone, countryIso, dialCode);
+  if (!phoneCheck.valid) {
+    showProfileStatus("err", phoneCheck.error);
+    el("profile-phone-input")?.focus();
+    return;
+  }
 
   try {
     const saved = window.gplBackend.updateProfile({
       displayName,
-      phone,
+      phone: phoneCheck.e164,
       avatarUrl: pendingAvatarUrl,
     });
     applyHeaderProfile(saved.displayName, saved.avatarUrl);
     el("account-status-text").textContent = `Signed in as ${saved.displayName} (cloud sync active)`;
-    if (statusEl) {
-      statusEl.className = "profile-save-status ok";
-      statusEl.textContent = "Saved! Visible on your profile and scorecard.";
-      statusEl.classList.remove("hidden");
-    }
+    showProfileStatus("ok", "✓ Saved successfully", 3200);
     saved.syncPromise?.catch((err) => {
-      if (statusEl) {
-        statusEl.className = "profile-save-status err";
-        statusEl.textContent = err?.message || "Sync failed — please try again.";
-        statusEl.classList.remove("hidden");
-      }
+      showProfileStatus("err", err?.message || "Sync failed — please try again.");
     });
   } catch (err) {
-    if (statusEl) {
-      statusEl.className = "profile-save-status err";
-      statusEl.textContent = err?.message || "Could not save profile.";
-      statusEl.classList.remove("hidden");
-    }
+    showProfileStatus("err", err?.message || "Could not save profile.");
   }
 });
 
