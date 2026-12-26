@@ -978,6 +978,71 @@ code,
   gap: 12px;
 }
 
+.summary-coach {
+  width: 100%;
+  max-width: 780px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: clamp(18px, 2.6vw, 26px);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-coach-head {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sky);
+}
+
+.summary-coach-row {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.summary-coach-row strong {
+  color: var(--sky);
+}
+
+.summary-coach-row.strength strong {
+  color: #10e587;
+}
+
+.summary-coach-row.focus strong {
+  color: #fbbf24;
+}
+
+.summary-coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.summary-practice-btn {
+  background: rgba(47, 107, 255, 0.14);
+  border: 1px solid rgba(47, 107, 255, 0.35);
+  color: var(--sky);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.summary-practice-btn:hover {
+  background: rgba(47, 107, 255, 0.24);
+  transform: translateY(-1px);
+}
+
 /* Modal */
 .modal {
   position: fixed;

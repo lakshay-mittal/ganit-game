@@ -46,6 +46,7 @@ const state = {
   streak: 0,
   freeHit: false,
   ballLog: [],
+  ballDetails: [],
   currentTier: 1,
   currentQ: null,
   timerId: null,
@@ -283,6 +284,7 @@ function startMatch(modeKey) {
   state.streak = 0;
   state.freeHit = false;
   state.ballLog = [];
+  state.ballDetails = [];
   state.matchRecorded = false;
   hideFreeHitPopup();
 
@@ -491,6 +493,12 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
     }
   }
 
+  state.ballDetails.push({
+    category: state.currentQ?.category || "MENTAL MATH",
+    correct: isCorrect,
+    timeMs: Math.max(0, Math.round(elapsedMs || 0)),
+  });
+
   let levelUpMsg = "";
   if (window.updateSkillOnBall) {
     const delta = window.updateSkillOnBall(isCorrect, state.streak);
@@ -652,6 +660,55 @@ function getSummaryCopy(modeKey, won, runs, ballsFaced, wicketsLeft, target) {
   };
 }
 
+function mapCategoryToTrickIndex(category) {
+  const c = String(category || "").toUpperCase();
+  if (c.includes("×11") || c.includes("X11")) return 0;
+  if (c.includes("SQUARE") && !c.includes("ROOT") && !c.includes("√")) return 1;
+  if (c.includes("×25") || c.includes("×15") || c.includes("×125") || c.includes("×99") || c.includes("MISSING") || c.includes("PATTERN")) return 1;
+  if (c.includes("NIKHILAM") || c.includes("ABOVE-100")) return 2;
+  if (c.includes("(A−B)") || c.includes("A-B")) return 3;
+  if (c.includes("GST") || c.includes("PERCENT") || c.includes("CASHBACK") || c.includes("OFF") || c.includes("PROFIT") || c.includes("TAPRI") || c.includes("CRORE") || c.includes("RATIO")) return 4;
+  if (c.includes("VEDIC SUTRA")) return 5;
+  if (c.includes("√") || c.includes("ROOT") && !c.includes("∛")) return 6;
+  if (c.includes("∛") || c.includes("SHAKUNTALA")) return 7;
+  if (c.includes("VANDE BHARAT") || c.includes("CRICKET") || c.includes("BATTING")) return 8;
+  if (c.includes("CROSSWISE")) return 9;
+  return 0;
+}
+
+function buildSummaryCoachInsight(ballDetails, tricksList) {
+  if (!Array.isArray(ballDetails) || !ballDetails.length) return null;
+  const groups = new Map();
+  for (const b of ballDetails) {
+    const idx = mapCategoryToTrickIndex(b.category);
+    const title = tricksList[idx]?.title || b.category;
+    const entry = groups.get(idx) || { idx, title, total: 0, correct: 0, misses: 0, totalMs: 0 };
+    entry.total += 1;
+    if (b.correct) entry.correct += 1;
+    else entry.misses += 1;
+    entry.totalMs += Number(b.timeMs) || 0;
+    groups.set(idx, entry);
+  }
+
+  const list = Array.from(groups.values()).map((g) => ({
+    ...g,
+    acc: g.total ? g.correct / g.total : 0,
+    avgSec: g.total ? (g.totalMs / g.total / 1000).toFixed(1) : "0.0",
+  }));
+
+  const strengths = list
+    .filter((g) => g.correct > 0)
+    .sort((a, b) => b.acc - a.acc || Number(a.avgSec) - Number(b.avgSec));
+  const weaknesses = list
+    .filter((g) => g.misses > 0)
+    .sort((a, b) => b.misses - a.misses || a.acc - b.acc || Number(b.avgSec) - Number(a.avgSec));
+
+  return {
+    strongest: strengths[0] || null,
+    weakest: weaknesses.slice(0, 2),
+  };
+}
+
 async function endMatch(won) {
   const mode = MODES[state.modeKey];
   const { sr, acc } = calcRates();
@@ -688,6 +745,42 @@ async function endMatch(won) {
   el("sum-sr").textContent = sr;
   el("sum-acc").textContent = `${acc}%`;
   el("sum-sixes").textContent = state.boundaries;
+
+  const coachEl = el("summary-coach");
+  if (coachEl) {
+    const insight = buildSummaryCoachInsight(state.ballDetails, TRICKS_DATA);
+    if (!insight) {
+      coachEl.classList.add("hidden");
+      coachEl.innerHTML = "";
+    } else {
+      const rowsHtml = [];
+      if (insight.strongest) {
+        rowsHtml.push(
+          `<div class="summary-coach-row strength"><strong>Strongest at:</strong> ${escapeHtml(insight.strongest.title)} (${insight.strongest.correct}/${insight.strongest.total} • ${insight.strongest.avgSec}s avg)</div>`
+        );
+      }
+      if (insight.weakest.length) {
+        const names = insight.weakest.map((w) => `${escapeHtml(w.title)} (${w.correct}/${w.total})`).join(", ");
+        rowsHtml.push(
+          `<div class="summary-coach-row focus"><strong>Needs practice:</strong> ${names}</div>`
+        );
+        rowsHtml.push(
+          `<div class="summary-coach-actions">${insight.weakest
+            .map(
+              (w) =>
+                `<button type="button" class="summary-practice-btn" data-trick-idx="${w.idx}">Practice ${escapeHtml(w.title)} →</button>`
+            )
+            .join("")}</div>`
+        );
+      } else if (insight.strongest) {
+        rowsHtml.push(
+          `<div class="summary-coach-row"><strong>Coach Ganit:</strong> Clean sheet! Step up to harder shots or review advanced sutras in Tricks.</div>`
+        );
+      }
+      coachEl.innerHTML = `<div class="summary-coach-head">Coach Ganit • Session Breakdown</div>${rowsHtml.join("")}`;
+      coachEl.classList.remove("hidden");
+    }
+  }
 
   showScreen("summary");
 
@@ -857,6 +950,23 @@ const TRICKS_DATA = [
     },
   },
   {
+    title: "Squares (Ends in 5) & ×25 / ×15",
+    tier: "1–2 RUNS",
+    example: "65² & 36 × 25",
+    coach: "Convert ×25 into ÷4 × 100, and square numbers ending in 5 with n×(n+1)!",
+    steps: [
+      { label: "Step 1", text: "For 65²: multiply 6 × (6+1) = 42, then append 25 → 4225." },
+      { label: "Step 2", text: "For 36 × 25: divide 36 ÷ 4 = 9, then ×100 → 900." },
+      { label: "Answer", text: "For ×15: take ×10 plus half of it (e.g. 24×15 = 240+120 = 360).", final: true },
+    ],
+    practice: {
+      prompt: "Quick single! What is 75²?",
+      options: [5425, 5625, 5825],
+      answer: 5625,
+      praise: "7 × 8 = 56, append 25 → 5625. Effortless!",
+    },
+  },
+  {
     title: "Vedic Nikhilam (Near 100)",
     tier: "4 RUNS",
     example: "94 × 97",
@@ -891,6 +1001,23 @@ const TRICKS_DATA = [
     },
   },
   {
+    title: "Percentages, GST & Profit",
+    tier: "4 RUNS",
+    example: "₹500 + 18% GST",
+    coach: "Break tricky percentages into 10% + 5% + 1% blocks in seconds!",
+    steps: [
+      { label: "Step 1", text: "Find 10% (shift decimal left): 10% of ₹500 = ₹50." },
+      { label: "Step 2", text: "8% = 10% − 2% (₹50 − ₹10 = ₹40), so 18% = ₹90." },
+      { label: "Answer", text: "Add to base bill: ₹500 + ₹90 = ₹590.", final: true },
+    ],
+    practice: {
+      prompt: "₹800 bill + 18% GST = ?",
+      options: [924, 944, 964],
+      answer: 944,
+      praise: "10% is ₹80, 8% is ₹64 → ₹800 + ₹144 = ₹944!",
+    },
+  },
+  {
     title: "Same Tens, Units Sum to 10",
     tier: "6 RUNS",
     example: "73 × 77",
@@ -905,6 +1032,23 @@ const TRICKS_DATA = [
       options: [4224, 4124, 4214],
       answer: 4224,
       praise: "MAXIMUM! 6×7=42 and 4×6=24 → 4224.",
+    },
+  },
+  {
+    title: "Fast Square Roots (√)",
+    tier: "6 RUNS",
+    example: "√3,136",
+    coach: "Use the last digit pair + the X5² midpoint to lock both digits!",
+    steps: [
+      { label: "Step 1", text: "Ends in 6 → unit digit is 4 or 6." },
+      { label: "Step 2", text: "Drop last 2 digits (31): between 5²(25) & 6²(36) → tens digit 5." },
+      { label: "Answer", text: "Midpoint 55² = 3025. Since 3136 > 3025, pick larger (6) → 56!", final: true },
+    ],
+    practice: {
+      prompt: "What is √2,304?",
+      options: [42, 48, 52],
+      answer: 48,
+      praise: "45² = 2025; 2304 is larger, ends in 4 → 48!",
     },
   },
   {
@@ -939,6 +1083,23 @@ const TRICKS_DATA = [
       options: [18, 20, 24],
       answer: 20,
       praise: "72 ÷ 18 = 4, 4 × 5 = 20 m/s. You're ready for the crease.",
+    },
+  },
+  {
+    title: "Vedic Crosswise (2×2)",
+    tier: "6 RUNS",
+    example: "34 × 26",
+    coach: "Urdhva Tiryak: multiply vertically, crosswise, then vertically with carries!",
+    steps: [
+      { label: "Step 1", text: "Units: 4 × 6 = 24 → keep 4, carry 2." },
+      { label: "Step 2", text: "Cross: (3×6) + (4×2) = 18 + 8 = 26 + 2 = 28 → keep 8, carry 2." },
+      { label: "Answer", text: "Tens: (3×2) + 2 = 8 → combine 884!", final: true },
+    ],
+    practice: {
+      prompt: "Try crosswise: 23 × 14 = ?",
+      options: [312, 322, 332],
+      answer: 322,
+      praise: "3×4=12 (2, c1); (8+3)+1=12 (2, c1); 2+1=3 → 322!",
     },
   },
 ];
@@ -1037,9 +1198,10 @@ function popModalFromOrigin(modal, triggerEl) {
   card.classList.add("pop-from-origin");
 }
 
-function openTricksModal(e) {
+function openTricksModal(e, startIdx = 0) {
   if (!screens.game.classList.contains("hidden") && state.phase === "question") return;
-  trickIndex = 0;
+  const maxIdx = Math.max(0, TRICKS_DATA.length - 1);
+  trickIndex = Math.max(0, Math.min(maxIdx, Number(startIdx) || 0));
   buildTrickTrack();
   updateTrickDeck();
   const modal = el("tricks-modal");
@@ -1048,6 +1210,12 @@ function openTricksModal(e) {
     modal.classList.remove("hidden");
   }
 }
+
+el("summary-coach")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".summary-practice-btn");
+  if (!btn) return;
+  openTricksModal(e, Number(btn.dataset.trickIdx));
+});
 
 function closeTricksModal() {
   const modal = el("tricks-modal");

@@ -88,6 +88,8 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
       gameCode.match(/function parseAndValidatePhone[\s\S]*?\n\}/)[0],
       gameCode.match(/function leaderboardRowsKey[\s\S]*?\n\}/)[0],
       gameCode.match(/function getSummaryCopy[\s\S]*?\n\}/)[0],
+      gameCode.match(/function mapCategoryToTrickIndex[\s\S]*?\n\}/)[0],
+      gameCode.match(/function buildSummaryCoachInsight[\s\S]*?\n\}/)[0],
     ].join("\n");
     const sandbox = { window: {}, URL };
     vm.runInNewContext(snippets, sandbox);
@@ -179,6 +181,25 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
     const netWin = h.getSummaryCopy("endless", false, 42, 12, 0, null);
     assert.equal(netWin.isVictory, true);
     assert.equal(netWin.verdict, "NET SESSION COMPLETE");
+  });
+
+  it("maps question categories to Tricks slides and builds strength/weakness coaching insights", () => {
+    assert.equal(h.mapCategoryToTrickIndex("FAST √ROOT"), 6);
+    assert.equal(h.mapCategoryToTrickIndex("SHAKUNTALA DEVI ∛"), 7);
+    assert.equal(h.mapCategoryToTrickIndex("18% GST BILL"), 4);
+    assert.equal(h.mapCategoryToTrickIndex("VEDIC CROSSWISE"), 9);
+
+    const mockTricks = Array.from({ length: 10 }, (_, i) => ({ title: `Topic ${i}` }));
+    const insight = h.buildSummaryCoachInsight(
+      [
+        { category: "VEDIC ×11", correct: true, timeMs: 2500 },
+        { category: "FAST √ROOT", correct: false, timeMs: 11000 },
+      ],
+      mockTricks
+    );
+    assert.equal(insight.strongest.idx, 0);
+    assert.equal(insight.weakest.length, 1);
+    assert.equal(insight.weakest[0].idx, 6);
   });
 
   it("restricts answer-input to whole-number digits (0-9) on desktop and mobile", () => {
