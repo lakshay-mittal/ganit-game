@@ -613,16 +613,22 @@
         {
           style: "pull",
           label: "MASSIVE PULL SHOT",
+          badge: "PULL SHOT SIX! +6",
+          commentary: "MASSIVE PULL SHOT! Hooked high into the stands for 6!",
           ball: { x: w * 0.24, y: h * 0.64, vx: w * 0.011, vy: -h * 0.016, gravity: h * 0.00026 },
         },
         {
           style: "scoop",
           label: "AUDACIOUS SCOOP",
+          badge: "SCOOP SIX! +6",
+          commentary: "AUDACIOUS SCOOP! Ramped cleanly over the keeper for 6!",
           ball: { x: w * 0.24, y: h * 0.66, vx: -w * 0.0045, vy: -h * 0.018, gravity: h * 0.00024 },
         },
         {
           style: "slog",
           label: "HUGE SLOG SWEEP",
+          badge: "SLOG SWEEP SIX! +6",
+          commentary: "HUGE SLOG SWEEP! Dispatched over long-on for a maximum 6!",
           ball: { x: w * 0.25, y: h * 0.68, vx: w * 0.012, vy: -h * 0.017, gravity: h * 0.00028 },
         },
       ];
@@ -641,6 +647,7 @@
       });
       screenImpact("fx-punch");
       showCinematic("MAXIMUM +6", shot.label, "six");
+      return { badge: shot.badge, commentary: shot.commentary };
     },
 
     burstFour() {
@@ -650,16 +657,22 @@
         {
           style: "straight",
           label: "STRAIGHT DRIVE",
+          badge: "STRAIGHT DRIVE! +4",
+          commentary: "TEXTBOOK STRAIGHT DRIVE! Races past the bowler for 4!",
           ball: { x: w * 0.25, y: h * 0.74, vx: w * 0.015, vy: -h * 0.002, gravity: h * 0.0001 },
         },
         {
           style: "cover",
           label: "CRACKING COVER DRIVE",
+          badge: "COVER DRIVE! +4",
+          commentary: "CRACKING COVER DRIVE! Pierces the gap at cover for 4!",
           ball: { x: w * 0.25, y: h * 0.75, vx: w * 0.014, vy: -h * 0.0045, gravity: h * 0.00014 },
         },
         {
           style: "on",
           label: "SILKY ON DRIVE",
+          badge: "ON DRIVE! +4",
+          commentary: "SILKY ON DRIVE! Timed to perfection through mid-on for 4!",
           ball: { x: w * 0.25, y: h * 0.73, vx: w * 0.013, vy: -h * 0.0035, gravity: h * 0.00012 },
         },
       ];
@@ -677,6 +690,7 @@
       });
       screenImpact("fx-shake-soft");
       showCinematic("BOUNDARY +4", shot.label, "four");
+      return { badge: shot.badge, commentary: shot.commentary };
     },
 
     burstRun(runs) {
@@ -697,11 +711,17 @@
         maxTrail: 12,
         decay: 0.01,
       });
-      showCinematic(
-        runs > 0 ? `+${runs} RUN${runs > 1 ? "S" : ""}` : "FREE HIT SAFE!",
-        runs === 2 ? "QUICK TWO — SOFT NUDGE" : runs === 1 ? "WRISTY SINGLE" : "DOT BALL",
-        "run"
-      );
+      const sub = runs === 2 ? "QUICK TWO — SOFT NUDGE" : runs === 1 ? "WRISTY SINGLE" : "DOT BALL";
+      showCinematic(runs > 0 ? `+${runs} RUN${runs > 1 ? "S" : ""}` : "FREE HIT SAFE!", sub, "run");
+      return {
+        badge: runs > 0 ? `+${runs} RUN${runs > 1 ? "S" : ""}` : "DOT BALL (FREE HIT SAVED YOU!)",
+        commentary:
+          runs === 2
+            ? "Soft nudge into the gap—hurried back for a quick two!"
+            : runs === 1
+            ? "Wristy nudge into the gap for a sharp single."
+            : "Free Hit kept your stumps safe!",
+      };
     },
 
     burstWicket(timedOut) {
@@ -715,39 +735,50 @@
         spawnBatsman("runout");
         scatterStumps(Math.min(w * 0.32, 310), h * 0.74);
         showCinematic("RUN OUT!", "SHORT OF THE CREASE", "out");
-        return;
+        return {
+          badge: "RUN OUT! (TIME UP)",
+          commentary: "RUN OUT! Short of the crease as the clock ran out!",
+        };
       }
 
       if (Math.random() < 0.5) {
         spawnBatsman("bowled");
         scatterStumps(Math.min(w * 0.28, 280), h * 0.74);
         showCinematic("CLEAN BOWLED!", "TIMBER — STUMPS SHATTERED", "out");
-      } else {
-        spawnBatsman("caught");
-        const bx0 = Math.min(w * 0.25, 250);
-        const by0 = h * 0.66;
-        const catchX = Math.min(w * 0.72, bx0 + w * 0.38);
-        const catchY = h * 0.78 - 90;
-        const framesToCatch = 45;
-        const g = h * 0.00032;
-        const vx = (catchX - bx0) / framesToCatch;
-        const vy = (catchY - by0 - 0.5 * g * framesToCatch * framesToCatch) / framesToCatch;
-
-        spawnFielder(catchX, catchY);
-        launchBall({
-          x: bx0,
-          y: by0,
-          vx,
-          vy,
-          gravity: g,
-          drag: 1,
-          radius: 8.5,
-          trailColor: "#ff4757",
-          maxTrail: 16,
-          decay: 0.004,
-        });
-        showCinematic("CAUGHT OUT!", "SKYED IT — SAFE HANDS", "out");
+        return {
+          badge: "CLEAN BOWLED!",
+          commentary: "CLEAN BOWLED! Timber — stumps cartwheeling!",
+        };
       }
+
+      spawnBatsman("caught");
+      const bx0 = Math.min(w * 0.25, 250);
+      const by0 = h * 0.66;
+      const catchX = Math.min(w * 0.72, bx0 + w * 0.38);
+      const catchY = h * 0.78 - 90;
+      const framesToCatch = 45;
+      const g = h * 0.00032;
+      const vx = (catchX - bx0) / framesToCatch;
+      const vy = (catchY - by0 - 0.5 * g * framesToCatch * framesToCatch) / framesToCatch;
+
+      spawnFielder(catchX, catchY);
+      launchBall({
+        x: bx0,
+        y: by0,
+        vx,
+        vy,
+        gravity: g,
+        drag: 1,
+        radius: 8.5,
+        trailColor: "#ff4757",
+        maxTrail: 16,
+        decay: 0.004,
+      });
+      showCinematic("CAUGHT OUT!", "SKYED IT — SAFE HANDS", "out");
+      return {
+        badge: "CAUGHT OUT!",
+        commentary: "CAUGHT OUT! Skyed it straight into safe hands!",
+      };
     },
 
     setUrgent(isUrgent) {

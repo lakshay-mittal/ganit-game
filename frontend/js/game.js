@@ -360,23 +360,23 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
     if (scored === 6) {
       window.soundFX.six();
       if (window.haptic) window.haptic("win");
-      badgeText = "MAXIMUM! +6";
+      const fx = window.gplFX?.burstSix();
+      badgeText = fx?.badge || "MAXIMUM! +6";
       badgeClass = "six";
-      comm = COMMENTARY.six[Math.floor(Math.random() * COMMENTARY.six.length)];
-      if (window.gplFX) window.gplFX.burstSix();
+      comm = fx?.commentary || COMMENTARY.six[0];
     } else if (scored === 4) {
       window.soundFX.four();
       if (window.haptic) window.haptic("win");
-      badgeText = "CRACKING FOUR! +4";
+      const fx = window.gplFX?.burstFour();
+      badgeText = fx?.badge || "CRACKING FOUR! +4";
       badgeClass = "four";
-      comm = COMMENTARY.four[Math.floor(Math.random() * COMMENTARY.four.length)];
-      if (window.gplFX) window.gplFX.burstFour();
+      comm = fx?.commentary || COMMENTARY.four[0];
     } else {
       window.soundFX.batHit();
-      badgeText = `+${scored} RUN${scored > 1 ? "S" : ""}`;
+      const fx = window.gplFX?.burstRun(scored);
+      badgeText = fx?.badge || `+${scored} RUN${scored > 1 ? "S" : ""}`;
       badgeClass = "win";
-      comm = COMMENTARY.run[Math.floor(Math.random() * COMMENTARY.run.length)];
-      if (window.gplFX) window.gplFX.burstRun(scored);
+      comm = fx?.commentary || COMMENTARY.run[0];
     }
 
     // Every 3 streak earns a Free Hit on next ball
@@ -387,20 +387,19 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       state.freeHit = false;
       state.ballLog.push("0");
       window.soundFX.batHit();
-      badgeText = "DOT BALL (FREE HIT SAVED YOU!)";
+      const fx = window.gplFX?.burstRun(0);
+      badgeText = fx?.badge || "DOT BALL (FREE HIT SAVED YOU!)";
       badgeClass = "win";
-      comm = `Answer was ${state.currentQ.answer}. Free Hit kept your stumps safe!`;
-      if (window.gplFX) window.gplFX.burstRun(0);
+      comm = `Answer was ${state.currentQ.answer}. ${fx?.commentary || "Free Hit kept your stumps safe!"}`;
     } else {
       state.wickets += 1;
       state.ballLog.push("W");
       window.soundFX.wicket();
       if (window.haptic) window.haptic("out");
-      badgeText = timedOut ? "RUN OUT! (TIME UP)" : "BOWLED! WICKET!";
+      const fx = window.gplFX?.burstWicket(timedOut);
+      badgeText = fx?.badge || (timedOut ? "RUN OUT! (TIME UP)" : "CLEAN BOWLED!");
       badgeClass = "out";
-      const line = COMMENTARY.out[Math.floor(Math.random() * COMMENTARY.out.length)];
-      comm = `${line} Correct answer: ${state.currentQ.answer}.`;
-      if (window.gplFX) window.gplFX.burstWicket(timedOut);
+      comm = `${fx?.commentary || COMMENTARY.out[0]} Correct answer: ${state.currentQ.answer}.`;
     }
   }
 
