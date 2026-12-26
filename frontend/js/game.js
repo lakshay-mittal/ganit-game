@@ -595,6 +595,59 @@ function renderSummaryStickman(isVictory) {
     </svg>`;
 }
 
+function getSummaryCopy(modeKey, won, runs, ballsFaced, wicketsLeft, target) {
+  if (modeKey === "endless" || target === null) {
+    if (runs > 0) {
+      return {
+        isVictory: true,
+        verdict: "NET SESSION COMPLETE",
+        sub: `Scored ${runs} runs across ${ballsFaced} ball(s) in Net Practice.`,
+        quote: "Sharp net session! Ready to test your speed in T5?",
+      };
+    }
+    return {
+      isVictory: false,
+      verdict: "WARM-UP COMPLETE",
+      sub: `Faced ${ballsFaced} ball(s) in Net Practice.`,
+      quote: "Just getting your eye in — tap Play Again to dial in!",
+    };
+  }
+
+  const shortBy = Math.max(1, target - runs);
+  if (modeKey === "superover") {
+    if (won) {
+      return {
+        isVictory: true,
+        verdict: "VICTORY",
+        sub: `Chased ${target} in the Super Over with ${wicketsLeft} wicket(s) in hand!`,
+        quote: "Ice-cold Super Over finish! The trophy is yours!",
+      };
+    }
+    return {
+      isVictory: false,
+      verdict: "BETTER LUCK NEXT TIME",
+      sub: `Fell ${shortBy} run(s) short of ${target} in the Super Over.`,
+      quote: "Tough Super Over — I'll be back stronger next over!",
+    };
+  }
+
+  // T5 Chase
+  if (won) {
+    return {
+      isVictory: true,
+      verdict: "VICTORY",
+      sub: `Chased ${target} in T5 with ${wicketsLeft} wicket(s) in hand!`,
+      quote: "Clinical 5-over chase! That trophy is yours!",
+    };
+  }
+  return {
+    isVictory: false,
+    verdict: "BETTER LUCK NEXT TIME",
+    sub: `Fell ${shortBy} run(s) short of ${target} in T5.`,
+    quote: "Great fight in T5 — we'll come back stronger next match!",
+  };
+}
+
 async function endMatch(won) {
   const mode = MODES[state.modeKey];
   const { sr, acc } = calcRates();
@@ -602,7 +655,15 @@ async function endMatch(won) {
   await recordCompletedMatchIfNeeded(won);
   await renderBestScores();
 
-  const isVictory = mode.target === null ? state.runs > 0 : Boolean(won);
+  const copy = getSummaryCopy(
+    state.modeKey,
+    Boolean(won),
+    state.runs,
+    state.ballsFaced,
+    Math.max(0, mode.wickets - state.wickets),
+    mode.target
+  );
+  const isVictory = copy.isVictory;
   const verdictEl = el("summary-verdict");
   const subEl = el("summary-sub");
   const stickEl = el("summary-stickman");
@@ -615,22 +676,9 @@ async function endMatch(won) {
   verdictEl.classList.toggle("loss", !isVictory);
 
   if (stickEl) stickEl.innerHTML = renderSummaryStickman(isVictory);
-
-  if (mode.target === null) {
-    verdictEl.textContent = "INNINGS COMPLETE";
-    subEl.textContent = `You scored ${state.runs} runs in ${state.ballsFaced} balls.`;
-    if (quoteEl) quoteEl.textContent = isVictory
-      ? "Solid innings! Ready for the next chase?"
-      : "Warming up at the nets — let's go again!";
-  } else if (won) {
-    verdictEl.textContent = "VICTORY";
-    subEl.textContent = `Chased ${mode.target} with ${mode.wickets - state.wickets} wicket(s) in hand!`;
-    if (quoteEl) quoteEl.textContent = "Champion knock! That trophy is yours!";
-  } else {
-    verdictEl.textContent = "BETTER LUCK NEXT TIME";
-    subEl.textContent = `Fell ${mode.target - state.runs} run(s) short of ${mode.target}.`;
-    if (quoteEl) quoteEl.textContent = "I'll be back soon — don't worry, we'll chase it next over!";
-  }
+  verdictEl.textContent = copy.verdict;
+  subEl.textContent = copy.sub;
+  if (quoteEl) quoteEl.textContent = copy.quote;
 
   el("sum-runs").textContent = state.runs;
   el("sum-sr").textContent = sr;
