@@ -325,11 +325,7 @@ class SoundFX {
     return this.musicEnabled;
   }
 
-  // --- Game SFX (no UI tick sounds) ---
-  click() {}
-
-  toggleOn() {}
-
+  // --- Game SFX ---
   batHit() {
     this._tone(180, 0.07, "square", 0.16);
     this._tone(520, 0.12, "triangle", 0.18, 0.03);

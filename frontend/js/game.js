@@ -576,7 +576,6 @@ async function endMatch(won) {
 // --- Event Listeners ---
 document.querySelectorAll(".mode-card").forEach((btn) => {
   btn.addEventListener("click", () => {
-    window.soundFX.click();
     if (window.haptic) window.haptic("tap");
     startMatch(btn.dataset.mode);
   });
@@ -584,7 +583,6 @@ document.querySelectorAll(".mode-card").forEach((btn) => {
 
 document.querySelectorAll(".shot-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    window.soundFX.click();
     if (window.haptic) window.haptic("tap");
     chooseShot(Number(btn.dataset.tier));
   });
@@ -605,12 +603,10 @@ el("next-ball-btn").addEventListener("click", nextStep);
 el("play-again-btn").addEventListener("click", () => startMatch(state.modeKey));
 el("change-mode-btn").addEventListener("click", () => goHome(false));
 el("home-btn").addEventListener("click", () => {
-  window.soundFX.click();
   goHome(false);
 });
 el("brand-home-btn").addEventListener("click", () => {
   if (!screens.start.classList.contains("hidden")) return;
-  window.soundFX.click();
   goHome(false);
 });
 
@@ -878,7 +874,6 @@ function updateTrickDeck() {
 
 function openTricksModal() {
   if (!screens.game.classList.contains("hidden") && state.phase === "question") return;
-  if (window.soundFX) window.soundFX.click();
   trickIndex = 0;
   buildTrickTrack();
   updateTrickDeck();
@@ -898,7 +893,6 @@ function stepTrick(delta) {
     return;
   }
   trickIndex += delta;
-  if (window.soundFX) window.soundFX.click();
   updateTrickDeck();
 }
 
@@ -930,7 +924,6 @@ el("trick-track")?.addEventListener("click", (e) => {
     if (speechEl) speechEl.textContent = t.practice.praise;
   } else {
     optBtn.classList.add("wrong");
-    if (window.soundFX) window.soundFX.click();
     if (coachBar) {
       coachBar.classList.remove("celebrate");
       coachBar.classList.add("oops");
@@ -945,7 +938,6 @@ el("trick-dots")?.addEventListener("click", (e) => {
   const nextIdx = Number(dot.dataset.idx);
   if (nextIdx === trickIndex) return;
   trickIndex = nextIdx;
-  if (window.soundFX) window.soundFX.click();
   updateTrickDeck();
 });
 
@@ -976,10 +968,8 @@ el("trick-stage")?.addEventListener(
     if (Math.abs(dx) > 45) {
       if (dx < 0 && trickIndex < TRICKS_DATA.length - 1) {
         trickIndex += 1;
-        if (window.soundFX) window.soundFX.click();
       } else if (dx > 0 && trickIndex > 0) {
         trickIndex -= 1;
-        if (window.soundFX) window.soundFX.click();
       }
     }
     updateTrickDeck();
