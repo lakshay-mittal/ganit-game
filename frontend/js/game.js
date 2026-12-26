@@ -1435,10 +1435,11 @@ async function updateAuthUI(u) {
   if (statusBar) statusBar.classList.toggle("hidden", Boolean(user));
 
   if (user) {
+    const cachedProfile = window.gplBackend?.getCachedProfile ? window.gplBackend.getCachedProfile() : null;
     const meta = user.user_metadata || {};
     const fallbackName =
-      meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
-    const fallbackAvatar = meta.avatar_url || meta.picture || "";
+      cachedProfile?.displayName || meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
+    const fallbackAvatar = cachedProfile?.avatarUrl || meta.avatar_url || meta.picture || "";
     applyHeaderProfile(fallbackName, fallbackAvatar);
     statusText.textContent = `Signed in as ${fallbackName} (cloud sync active)`;
     statusAction.textContent = "Edit Profile";

@@ -2,8 +2,12 @@
 const crypto = require("crypto");
 
 function getIpHash(req) {
-  const fwd = req.headers["x-forwarded-for"] || "";
-  const ip = (Array.isArray(fwd) ? fwd[0] : fwd).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
+  const raw =
+    req.headers["x-vercel-forwarded-for"] ||
+    req.headers["x-real-ip"] ||
+    req.headers["x-forwarded-for"] ||
+    "";
+  const ip = (Array.isArray(raw) ? raw[0] : raw).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
   return crypto.createHash("sha256").update(`gpl-tour:${ip}`).digest("hex");
 }
 
@@ -26,25 +30,18 @@ module.exports = async function handler(req, res) {
   };
 
   try {
-    if (req.method === "POST") {
-      await fetch(`${url}/rest/v1/guest_tours`, {
-        method: "POST",
-        headers: { ...headers, Prefer: "resolution=ignore-duplicates" },
-        body: JSON.stringify({ ip_hash: ipHash }),
-      });
-      return res.status(200).json({ completed: true });
-    }
-
-    const r = await fetch(
-      `${url}/rest/v1/guest_tours?ip_hash=eq.${encodeURIComponent(ipHash)}&select=ip_hash&limit=1`,
-      { headers, signal: AbortSignal.timeout(4000) }
-    );
-    const rows = r.ok ? await r.json() : [];
-    const completed = Array.isArray(rows) && rows.length > 0;
-    if (completed) {
+    const isPost = req.method === "POST";
+    const r = await fetch(`${url}/rest/v1/rpc/guest_tour_status`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_ip_hash: ipHash, p_mark: isPost }),
+      signal: AbortSignal.timeout(4000),
+    });
+    const completed = r.ok ? Boolean(await r.json()) : false;
+    if (!isPost && completed) {
       res.setHeader("Cache-Control", "private, max-age=3600");
     }
-    return res.status(200).json({ completed });
+    return res.status(200).json({ completed: isPost ? true : completed });
   } catch {
     return res.status(200).json({ completed: false });
   }

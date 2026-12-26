@@ -59,10 +59,13 @@ describe("HTML, Security & Schema Contracts", () => {
     );
   });
 
-  it("locks profiles RLS to owner and exposes avatar_url on leaderboard in schema.sql", () => {
+  it("locks profiles RLS to owner, enforces bounds, and revokes raw guest_tours access in schema.sql", () => {
     const sql = read("backend/supabase/schema.sql");
     assert.ok(sql.includes('create policy "Users can view their own profile"'));
     assert.ok(sql.includes("revoke select on public.profiles from anon;"));
+    assert.ok(sql.includes("revoke all on public.guest_tours from anon, authenticated;"));
+    assert.ok(sql.includes("chk_profiles_lengths"));
+    assert.ok(sql.includes("chk_best_scores_bounds"));
     assert.ok(sql.includes("avatar_url text"));
     assert.ok(sql.includes("add column if not exists phone text"));
   });

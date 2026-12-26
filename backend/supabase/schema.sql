@@ -89,13 +89,32 @@ create policy "Users can update their own best scores"
 create index if not exists idx_user_best_scores_leaderboard
   on public.user_best_scores (mode_key, best_runs desc, best_sr desc);
 
--- 5. Role grants for Supabase anon & authenticated API access
+-- 5. Role grants & table-level anti-tamper / payload bounds
 grant usage on schema public to anon, authenticated;
 revoke select on public.profiles from anon;
 grant select on public.user_best_scores to anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
 grant insert, update on public.user_best_scores to authenticated;
 grant select, insert on public.matches to authenticated;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'chk_profiles_lengths') then
+    alter table public.profiles add constraint chk_profiles_lengths check (
+      (display_name is null or char_length(display_name) <= 60)
+      and (phone is null or char_length(phone) <= 24)
+      and (avatar_url is null or char_length(avatar_url) <= 65536)
+    );
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'chk_best_scores_bounds') then
+    alter table public.user_best_scores add constraint chk_best_scores_bounds check (
+      best_runs >= 0
+      and best_sr >= 0 and best_sr <= 600
+      and (mode_key <> 'superover' or best_runs <= 27)
+      and (mode_key <> 't5' or best_runs <= 100)
+    ) not valid;
+  end if;
+end $$;
 
 -- 6. Fast single-round-trip leaderboard RPC
 alter table public.profiles
@@ -151,7 +170,36 @@ create policy "Guest tour hashes are insertable"
   on public.guest_tours for insert
   with check (true);
 
-grant select, insert on public.guest_tours to anon, authenticated;
+revoke all on public.guest_tours from anon, authenticated;
+
+create or replace function public.guest_tour_status(p_ip_hash text, p_mark boolean default false)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_exists boolean := false;
+begin
+  if p_ip_hash is null or char_length(p_ip_hash) <> 64 then
+    return false;
+  end if;
+
+  if p_mark then
+    insert into public.guest_tours (ip_hash)
+    values (p_ip_hash)
+    on conflict (ip_hash) do nothing;
+    return true;
+  end if;
+
+  select exists(
+    select 1 from public.guest_tours where ip_hash = p_ip_hash
+  ) into v_exists;
+  return v_exists;
+end;
+$$;
+
+grant execute on function public.guest_tour_status(text, boolean) to anon, authenticated;
 
 -- 8. High-concurrency optimizations: atomic match+best upsert & match history index
 create index if not exists idx_matches_user_played

@@ -171,6 +171,20 @@
     }
   }
 
+  function readCachedAuthUser() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+          const parsed = JSON.parse(localStorage.getItem(k) || "null");
+          const u = parsed?.user || parsed?.currentSession?.user;
+          if (u && u.id) return u;
+        }
+      }
+    } catch {}
+    return null;
+  }
+
   window.gplBackend = {
     isConfigured() {
       return configured;
@@ -186,15 +200,26 @@
         return;
       }
 
-      const { data } = await client.auth.getSession();
-      currentUser = data?.session?.user || null;
-      if (currentUser) {
-        await syncProfile(currentUser);
-      }
+      // Hydrate synchronously from cached Supabase session to prevent logged-out UI flash
+      const cachedUser = readCachedAuthUser();
+      currentUser = cachedUser;
       onUserChange(currentUser);
 
+      const { data } = await client.auth.getSession();
+      const verifiedUser = data?.session?.user || null;
+      const changed = (verifiedUser?.id || null) !== (cachedUser?.id || null);
+      currentUser = verifiedUser;
+      if (currentUser) {
+        syncProfile(currentUser).catch(() => {});
+      }
+      if (changed) {
+        onUserChange(currentUser);
+      }
+
       client.auth.onAuthStateChange(async (event, session) => {
-        currentUser = session?.user || null;
+        const nextUser = session?.user || null;
+        if (event === "INITIAL_SESSION") return;
+        currentUser = nextUser;
         if (currentUser && (event === "SIGNED_IN" || event === "USER_UPDATED")) {
           await syncProfile(currentUser);
           await migrateGuestScores(currentUser);
