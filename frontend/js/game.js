@@ -149,14 +149,6 @@ function startMatch(modeKey) {
   }
 
   showScreen("game");
-  if (window.updateSkillOnBall) {
-    const delta = window.updateSkillOnBall(isCorrect, state.streak);
-    if (delta > 0) {
-      const lvl = window.getPlayerLevel();
-      comm = `LEVEL UP! You reached Level ${lvl}. ${comm}`;
-    }
-  }
-
   updateHUD();
   if (window.prefetchMatchQuestions) window.prefetchMatchQuestions();
   el("ticker-text").textContent = `${MODES[modeKey].name} underway! Choose your opening shot.`;
