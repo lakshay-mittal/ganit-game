@@ -59,6 +59,24 @@ const state = {
 // DOM Refs
 const el = (id) => document.getElementById(id);
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeHttpsUrl(url) {
+  try {
+    const parsed = new URL(String(url || ""));
+    return parsed.protocol === "https:" ? parsed.href : "";
+  } catch {
+    return "";
+  }
+}
+
 const screens = {
   start: el("start-screen"),
   game: el("game-screen"),
@@ -94,6 +112,7 @@ function showScreen(name) {
   screens[name].classList.add("screen-enter");
 
   const inGame = name === "game";
+  document.body.classList.toggle("in-game", inGame);
   el("home-btn").classList.toggle("hidden", !inGame);
   el("auth-btn").classList.toggle("hidden", inGame);
   el("leaderboard-btn").classList.toggle("hidden", inGame);
@@ -130,10 +149,32 @@ function recordCompletedMatchIfNeeded(won) {
   });
 }
 
+let freeHitPopupTimer = null;
+
+function hideFreeHitPopup() {
+  if (freeHitPopupTimer) {
+    clearTimeout(freeHitPopupTimer);
+    freeHitPopupTimer = null;
+  }
+  el("free-hit-popup")?.classList.add("hidden");
+}
+
+function showFreeHitPopup() {
+  const popup = el("free-hit-popup");
+  if (!popup) return;
+  hideFreeHitPopup();
+  popup.classList.remove("hidden");
+  freeHitPopupTimer = setTimeout(() => {
+    popup.classList.add("hidden");
+    freeHitPopupTimer = null;
+  }, 2200);
+}
+
 function performGoHome(fromPopState = false) {
   const shouldPopHistory = !fromPopState && pushedMatchHistory;
   pushedMatchHistory = false;
   clearInterval(state.timerId);
+  hideFreeHitPopup();
   screens.game.classList.remove("is-paused");
   if (window.gplFX) window.gplFX.setUrgent(false);
 
@@ -194,6 +235,7 @@ function showPhase(name) {
   void phases[name].offsetWidth;
   phases[name].classList.add("phase-enter");
   el("how-to-btn")?.classList.toggle("hidden", name === "question");
+  document.querySelector(".commentary-ticker")?.classList.toggle("hidden", name === "result");
 }
 
 function calcRates() {
@@ -226,6 +268,7 @@ function startMatch(modeKey) {
   state.freeHit = false;
   state.ballLog = [];
   state.matchRecorded = false;
+  hideFreeHitPopup();
 
   if (!pushedMatchHistory) {
     history.pushState({ screen: "game", mode: modeKey }, "", "#play");
@@ -260,14 +303,6 @@ function updateHUD() {
   const { sr } = calcRates();
   el("sr-display").textContent = sr;
   el("streak-display").textContent = `${state.streak}${state.streak >= 3 ? "x" : ""}`;
-
-  const banner = el("status-banner");
-  if (state.freeHit) {
-    banner.textContent = "FREE HIT — Your stumps are protected on this ball. Swing for a SIX.";
-    banner.classList.remove("hidden");
-  } else {
-    banner.classList.add("hidden");
-  }
 
   // Ball tracker (last 18 balls)
   const tracker = el("ball-tracker");
@@ -440,11 +475,12 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
     }
   }
 
+  let levelUpMsg = "";
   if (window.updateSkillOnBall) {
     const delta = window.updateSkillOnBall(isCorrect, state.streak);
     if (delta > 0) {
       const lvl = window.getPlayerLevel();
-      comm = `LEVEL UP! You reached Level ${lvl}. ${comm}`;
+      levelUpMsg = `Level ${lvl} Unlocked`;
     }
   }
 
@@ -462,13 +498,18 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
   const badge = el("result-badge");
   badge.textContent = badgeText;
   badge.className = `result-badge ${badgeClass}`;
+
+  const lvlPill = el("level-up-pill");
+  if (lvlPill) {
+    lvlPill.textContent = levelUpMsg;
+    lvlPill.classList.toggle("hidden", !levelUpMsg);
+  }
+
   el("result-commentary").textContent = comm;
 
-  const leadEl = el("coach-result-lead");
-  if (leadEl) {
-    leadEl.textContent = isCorrect
-      ? "Nice timing — here is why this shortcut is so fast:"
-      : "Here is the step-by-step method to crack it next ball:";
+  const coachLabel = el("coach-result-label");
+  if (coachLabel) {
+    coachLabel.textContent = isCorrect ? "Coach Ganit • Shortcut" : "Coach Ganit • How to solve";
   }
 
   const parts = String(state.currentQ.hint || "")
@@ -480,10 +521,10 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       ? `<div class="trick-step-list">${parts
           .map(
             (step, idx) =>
-              `<div class="trick-mini-step"><span class="trick-mini-num">${idx + 1}.</span><span>${step}</span></div>`
+              `<div class="trick-mini-step"><span class="trick-mini-num">${idx + 1}.</span><span>${escapeHtml(step)}</span></div>`
           )
           .join("")}</div>`
-      : parts[0] || "";
+      : escapeHtml(parts[0] || "");
 
   showPhase("result");
 
@@ -500,6 +541,9 @@ function nextStep() {
     endMatch(won);
   } else {
     showPhase("shot");
+    if (state.freeHit) {
+      showFreeHitPopup();
+    }
   }
 }
 
@@ -977,11 +1021,11 @@ function updateAuthUI(user) {
     el("profile-name").textContent = name;
     el("profile-email").textContent = user.email || "";
 
-    const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture;
+    const avatarUrl = safeHttpsUrl(user.user_metadata?.avatar_url || user.user_metadata?.picture);
     const avatarEl = el("profile-avatar");
     avatarEl.innerHTML = avatarUrl
-      ? `<img src="${avatarUrl}" alt="${name}" />`
-      : name.charAt(0).toUpperCase();
+      ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" />`
+      : escapeHtml(name.charAt(0).toUpperCase());
   } else {
     if (authLabel) authLabel.textContent = "Sign In";
     statusText.textContent = "Playing as Guest (scores saved on this device)";
@@ -1074,9 +1118,9 @@ function renderLeaderboardRows(rows) {
     .map(
       (r, idx) => `
       <div class="lb-row stagger-in ${r.isMe ? "me" : ""}" style="--row-i: ${idx};">
-        <span class="lb-rank">#${r.rank}</span>
-        <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
-        <span class="lb-score">${r.runs} runs</span>
+        <span class="lb-rank">#${Number(r.rank) || idx + 1}</span>
+        <span class="lb-name">${escapeHtml(r.name)}${r.isMe ? " (You)" : ""}</span>
+        <span class="lb-score">${Number(r.runs) || 0} runs</span>
       </div>`
     )
     .join("");
@@ -1120,7 +1164,7 @@ async function loadLeaderboard(modeKey) {
     }
   } catch (err) {
     if (!cached) {
-      body.innerHTML = `<div class="lb-empty">Could not load leaderboard: ${err.message}</div>`;
+      body.innerHTML = `<div class="lb-empty">Could not load leaderboard: ${escapeHtml(err.message)}</div>`;
     }
   }
 }

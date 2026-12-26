@@ -478,17 +478,55 @@ code,
 .ball-dot.r1, .ball-dot.r2 { background: var(--turf); color: #061310; }
 .ball-dot.w { background: var(--danger); color: #ffffff; }
 
-/* Banner */
-.status-banner {
-  background: rgba(16, 229, 135, 0.12);
-  border: 1px solid rgba(16, 229, 135, 0.35);
-  color: var(--turf);
-  font-weight: 800;
-  text-align: center;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: clamp(0.82rem, 1.2vw, 0.95rem);
+/* Free Hit Pop-up */
+.free-hit-popup {
+  position: fixed;
+  top: clamp(64px, 9svh, 88px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(8, 28, 22, 0.92);
+  border: 1px solid rgba(16, 229, 135, 0.45);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: freeHitPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.free-hit-tag {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--turf);
+  color: #061310;
+  font-size: 0.72rem;
+  font-weight: 900;
   letter-spacing: 0.04em;
+}
+
+.free-hit-msg {
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes freeHitPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }
 
 /* Shot Phase */
@@ -743,47 +781,44 @@ code,
 .result-badge.four { background: rgba(0, 180, 255, 0.16); color: var(--sky); }
 .result-badge.out { background: rgba(255, 71, 87, 0.16); color: var(--danger); }
 
+.level-up-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(255, 180, 0, 0.14);
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
 .result-commentary {
-  position: relative;
-  display: inline-block;
-  color: var(--text);
-  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
-  font-weight: 600;
-  margin-bottom: 16px;
-  hanging-punctuation: first last;
-}
-
-.result-commentary::before {
-  content: "“";
-  position: absolute;
-  left: -0.55em;
-  color: var(--saffron);
-  font-weight: 900;
-}
-
-.result-commentary::after {
-  content: "”";
-  color: var(--saffron);
-  font-weight: 900;
-  margin-left: 0.1em;
+  color: var(--muted);
+  font-size: clamp(0.9rem, 1.25vw, 1rem);
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 44ch;
+  margin: 0 auto 20px;
 }
 
 .trick-box {
   width: 100%;
-  max-width: 640px;
-  background: var(--bg-elevated);
-  border: none;
-  border-radius: 12px;
+  max-width: 560px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
   padding: 14px 16px;
   text-align: left;
-  margin-bottom: 18px;
+  margin: 0 auto 20px;
 }
 
 .trick-label {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--gold);
-  margin-bottom: 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--turf);
+  letter-spacing: 0.015em;
 }
 
 .trick-text {
@@ -935,11 +970,6 @@ code,
     grid-area: scoreboard;
   }
 
-  .status-banner {
-    grid-area: banner;
-    align-self: start;
-  }
-
   .shot-phase,
   .question-phase,
   .result-phase {
@@ -965,6 +995,19 @@ code,
 }
 
 @media (max-width: 560px) {
+  body.in-game .brand-text {
+    display: none;
+  }
+
+  .scoreboard {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .result-phase {
+    padding: 20px 16px;
+  }
+
   .summary-stats {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2060,16 +2103,10 @@ body.time-urgent::after {
   margin-bottom: 10px;
 }
 
-.coach-result-lead {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .trick-step-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .trick-mini-step {

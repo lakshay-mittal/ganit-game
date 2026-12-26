@@ -379,7 +379,7 @@ const tier3ByLevel = {
         category: "3-DIGIT ×11",
         prompt: `${n} × 11`,
         answer: n * 11,
-        hint: `${n}0 + ${n} = ${n * 10} + ${n} = ${n * 11}`,
+        hint: `Multiply by 10: ${n} × 10 = ${n * 10} | Add ${n}: ${n * 10} + ${n} = ${n * 11}`,
       };
     },
     () => {

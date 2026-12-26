@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=36" />
+  <link rel="stylesheet" href="/css/style.css?v=38" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -171,8 +171,11 @@
         <div class="ball-tracker" id="ball-tracker"></div>
       </section>
 
-      <!-- Free Hit / Powerplay Banner -->
-      <div id="status-banner" class="status-banner hidden"></div>
+      <!-- Free Hit Pop-up (shown briefly at start of free-hit ball) -->
+      <div id="free-hit-popup" class="free-hit-popup hidden" role="status" aria-live="polite">
+        <span class="free-hit-tag">FREE HIT</span>
+        <span class="free-hit-msg">Stumps safe this ball — swing for 6!</span>
+      </div>
 
       <!-- Shot Selection Phase -->
       <section id="shot-phase" class="card shot-phase">
@@ -248,11 +251,12 @@
       <!-- Ball Result & Vedic Trick Reveal -->
       <section id="result-phase" class="card result-phase hidden">
         <div id="result-badge" class="result-badge">SIXER! +6</div>
-        <div id="result-commentary" class="result-commentary"></div>
+        <div id="level-up-pill" class="level-up-pill hidden"></div>
+        <p id="result-commentary" class="result-commentary"></p>
         <div class="trick-box">
           <div class="trick-coach-row">
             <div class="mascot-avatar mini" aria-hidden="true">
-              <svg viewBox="0 0 64 64" width="32" height="32">
+              <svg viewBox="0 0 64 64" width="28" height="28">
                 <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#10e587" stroke-width="2.5"/>
                 <path d="M14 24 Q32 10 50 24 Z" fill="#00b4ff"/>
                 <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
@@ -261,10 +265,7 @@
                 <path d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
             </div>
-            <div>
-              <div class="trick-label">COACH GANIT — MENTAL MATH SHORTCUT</div>
-              <div id="coach-result-lead" class="coach-result-lead"></div>
-            </div>
+            <div id="coach-result-label" class="trick-label">Coach Ganit • Shortcut</div>
           </div>
           <div id="trick-text" class="trick-text"></div>
         </div>
