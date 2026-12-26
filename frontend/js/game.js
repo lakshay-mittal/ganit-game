@@ -50,6 +50,8 @@ const state = {
   currentQ: null,
   timerId: null,
   startTime: 0,
+  durationMs: 0,
+  remainingMs: 0,
   phase: "start", // start | shot | question | result | summary
 };
 
@@ -92,8 +94,9 @@ function showScreen(name) {
 }
 
 let pushedMatchHistory = false;
+let pendingPopExit = false;
 
-function goHome(fromPopState = false) {
+function performGoHome(fromPopState = false) {
   if (!fromPopState && pushedMatchHistory) {
     pushedMatchHistory = false;
     history.back();
@@ -101,10 +104,39 @@ function goHome(fromPopState = false) {
   }
   pushedMatchHistory = false;
   clearInterval(state.timerId);
+  screens.game.classList.remove("is-paused");
   if (window.gplFX) window.gplFX.setUrgent(false);
   state.phase = "start";
   showScreen("start");
   renderBestScores();
+}
+
+function goHome(fromPopState = false) {
+  const inActiveMatch = !screens.game.classList.contains("hidden");
+  if (!inActiveMatch) {
+    performGoHome(fromPopState);
+    return;
+  }
+
+  pendingPopExit = fromPopState;
+  if (state.phase === "question") {
+    pauseTimer();
+  }
+  screens.game.classList.add("is-paused");
+  el("exit-modal").classList.remove("hidden");
+}
+
+function cancelExitModal() {
+  el("exit-modal").classList.add("hidden");
+  screens.game.classList.remove("is-paused");
+  if (pendingPopExit) {
+    pendingPopExit = false;
+    history.pushState({ screen: "game", mode: state.modeKey }, "", "#play");
+    pushedMatchHistory = true;
+  }
+  if (state.phase === "question" && state.remainingMs > 0) {
+    resumeTimer();
+  }
 }
 
 function showPhase(name) {
@@ -230,29 +262,47 @@ function chooseShot(tier) {
 }
 
 function startTimer(durationMs) {
-  clearInterval(state.timerId);
-  state.startTime = performance.now();
+  state.durationMs = durationMs;
+  state.remainingMs = durationMs;
   const bar = el("timer-bar");
   const urgencyEl = el("timer-urgency");
   bar.classList.remove("urgent");
   if (urgencyEl) urgencyEl.classList.add("hidden");
   if (window.gplFX) window.gplFX.setUrgent(false);
   bar.style.transform = "scaleX(1)";
+  resumeTimer();
+}
+
+function pauseTimer() {
+  clearInterval(state.timerId);
+  state.timerId = null;
+  const elapsed = performance.now() - state.startTime;
+  state.remainingMs = Math.max(0, state.remainingMs - elapsed);
+}
+
+function resumeTimer() {
+  clearInterval(state.timerId);
+  state.startTime = performance.now();
+  const bar = el("timer-bar");
+  const urgencyEl = el("timer-urgency");
+  const totalMs = state.durationMs || 10000;
+  const sliceMs = state.remainingMs;
 
   state.timerId = setInterval(() => {
     const elapsed = performance.now() - state.startTime;
-    const pct = Math.max(0, 100 - (elapsed / durationMs) * 100);
+    const leftMs = Math.max(0, sliceMs - elapsed);
+    const pct = (leftMs / totalMs) * 100;
     bar.style.transform = `scaleX(${pct / 100})`;
     if (pct < 30) {
       bar.classList.add("urgent");
       if (urgencyEl) urgencyEl.classList.remove("hidden");
       if (window.gplFX) window.gplFX.setUrgent(true);
     }
-    if (elapsed >= durationMs) {
+    if (leftMs <= 0) {
       clearInterval(state.timerId);
       if (urgencyEl) urgencyEl.classList.add("hidden");
       if (window.gplFX) window.gplFX.setUrgent(false);
-      handleBallOutcome(false, true, elapsed);
+      handleBallOutcome(false, true, totalMs);
     }
   }, 40);
 }
@@ -268,7 +318,7 @@ function submitAnswer() {
   const urgencyEl = el("timer-urgency");
   if (urgencyEl) urgencyEl.classList.add("hidden");
   if (window.gplFX) window.gplFX.setUrgent(false);
-  const elapsed = performance.now() - state.startTime;
+  const elapsed = state.durationMs - Math.max(0, state.remainingMs - (performance.now() - state.startTime));
   const userAns = Number(raw);
   const isCorrect = !Number.isNaN(userAns) && userAns === state.currentQ.answer;
   handleBallOutcome(isCorrect, false, elapsed);
@@ -469,6 +519,18 @@ window.addEventListener("popstate", () => {
   if (screens.start.classList.contains("hidden")) {
     goHome(true);
   }
+});
+
+el("stay-in-game-btn")?.addEventListener("click", cancelExitModal);
+el("close-exit-btn")?.addEventListener("click", cancelExitModal);
+el("exit-modal")?.addEventListener("click", (e) => {
+  if (e.target === el("exit-modal")) cancelExitModal();
+});
+el("confirm-exit-btn")?.addEventListener("click", () => {
+  el("exit-modal").classList.add("hidden");
+  const fromPop = pendingPopExit;
+  pendingPopExit = false;
+  performGoHome(fromPop);
 });
 
 if (window.location.hash === "#play") {

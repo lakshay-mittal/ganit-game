@@ -1890,3 +1890,39 @@ body.time-urgent::after {
     display: none;
   }
 }
+
+/* --- Exit Confirmation & Anti-Cheat Question Blur --- */
+.exit-card {
+  max-width: min(420px, 94vw);
+}
+
+.exit-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.danger-btn {
+  background: rgba(255, 71, 87, 0.16);
+  color: var(--danger);
+  border: 1.5px solid rgba(255, 71, 87, 0.45);
+  border-radius: 12px;
+  padding: clamp(10px, 1.4vw, 14px) clamp(16px, 2vw, 22px);
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: clamp(0.95rem, 1.3vw, 1.05rem);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.danger-btn:hover {
+  background: rgba(255, 71, 87, 0.25);
+}
+
+.game-screen.is-paused .q-prompt,
+.game-screen.is-paused #answer-input {
+  filter: blur(14px);
+  user-select: none;
+  pointer-events: none;
+}

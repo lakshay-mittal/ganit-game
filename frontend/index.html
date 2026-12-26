@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=20" />
+  <link rel="stylesheet" href="/css/style.css?v=25" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -379,6 +379,21 @@
       </div>
     </div>
 
+    <!-- Exit Match Confirmation Modal -->
+    <div id="exit-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="exit-modal-title">
+      <div class="modal-card exit-card">
+        <div class="modal-header">
+          <h3 id="exit-modal-title">Exit Current Match?</h3>
+          <button id="close-exit-btn" class="icon-btn" type="button" aria-label="Cancel">✕</button>
+        </div>
+        <p class="auth-sub">Your current innings progress will be lost. Are you sure you want to return to the home screen?</p>
+        <div class="exit-actions">
+          <button id="stay-in-game-btn" class="primary-btn" type="button">Keep Playing</button>
+          <button id="confirm-exit-btn" class="danger-btn" type="button">Exit Match</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Leaderboard Modal -->
     <div id="leaderboard-modal" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card">
@@ -403,6 +418,6 @@
   <script src="/js/fx.js?v=15"></script>
   <script src="/js/questions.js?v=23"></script>
   <script src="/js/ai-questions.js?v=21"></script>
-  <script src="/js/game.js?v=24"></script>
+  <script src="/js/game.js?v=25"></script>
 </body>
 </html>
