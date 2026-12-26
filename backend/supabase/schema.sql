@@ -77,3 +77,9 @@ create policy "Users can update their own best scores"
 -- 4. Index for fast leaderboard queries
 create index if not exists idx_user_best_scores_leaderboard
   on public.user_best_scores (mode_key, best_runs desc, best_sr desc);
+
+-- 5. Role grants for Supabase anon & authenticated API access
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.user_best_scores to anon, authenticated;
+grant insert, update on public.profiles, public.user_best_scores to authenticated;
+grant select, insert on public.matches to authenticated;
