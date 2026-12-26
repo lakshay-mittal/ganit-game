@@ -113,7 +113,7 @@
       // Draw leather ball (Electric Blue / Mint hue family)
       ctx.save();
       ctx.globalAlpha = Math.max(0, b.alpha);
-      ctx.fillStyle = "#00b4ff";
+      ctx.fillStyle = "#60a5fa";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -237,54 +237,54 @@
     let leanX = 6;
     let crouchY = 0;
     let frontStride = 14;
-    let batColor = "#10e587";
+    let batColor = "#2f6bff";
 
     if (bm.style === "nudge") {
       batStart = -0.25;
       batEnd = 0.35;
       leanX = 8;
       frontStride = 12;
-      batColor = "#10e587";
+      batColor = "#2f6bff";
     } else if (bm.style === "straight") {
       batStart = -0.85;
       batEnd = 1.15;
       leanX = 16;
       frontStride = 22;
-      batColor = "#00b4ff";
+      batColor = "#60a5fa";
     } else if (bm.style === "cover") {
       batStart = -1.1;
       batEnd = 1.4;
       leanX = 20;
       crouchY = 4;
       frontStride = 26;
-      batColor = "#00b4ff";
+      batColor = "#60a5fa";
     } else if (bm.style === "on") {
       batStart = -0.7;
       batEnd = 1.55;
       leanX = 14;
       frontStride = 20;
-      batColor = "#00b4ff";
+      batColor = "#60a5fa";
     } else if (bm.style === "pull") {
       batStart = -1.9;
       batEnd = 0.75;
       leanX = -10;
       crouchY = 5;
       frontStride = 10;
-      batColor = "#10e587";
+      batColor = "#2f6bff";
     } else if (bm.style === "scoop") {
       batStart = 0.5;
       batEnd = -2.1; // sweeps up and behind head!
       leanX = -12;
       crouchY = 14;
       frontStride = 16;
-      batColor = "#10e587";
+      batColor = "#2f6bff";
     } else if (bm.style === "slog") {
       batStart = -1.5;
       batEnd = 1.7;
       leanX = 12;
       crouchY = 10;
       frontStride = 24;
-      batColor = "#10e587";
+      batColor = "#2f6bff";
     } else if (bm.style === "bowled") {
       batStart = -0.9;
       batEnd = 0.25; // late awkward miss
@@ -349,7 +349,7 @@
     ctx.stroke();
 
     // Helmet / Head
-    ctx.fillStyle = "#00b4ff";
+    ctx.fillStyle = "#60a5fa";
     ctx.strokeStyle = "#f3f6fb";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -634,14 +634,14 @@
       ];
       const shot = variants[Math.floor(Math.random() * variants.length)];
       spawnBatsman(shot.style);
-      emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.48, 7);
-      emitRing(cx, cy, "#00b4ff", Math.min(w, h) * 0.32, 4);
-      emitParticles(cx, cy, ["#10e587", "#00b4ff", "#38ef7d", "#60d5ff"], 56, 3.5, 11, 0.14);
-      emitStreaks("#10e587", 18);
+      emitRing(cx, cy, "#2f6bff", Math.min(w, h) * 0.48, 7);
+      emitRing(cx, cy, "#60a5fa", Math.min(w, h) * 0.32, 4);
+      emitParticles(cx, cy, ["#2f6bff", "#60a5fa", "#3b82f6", "#93c5fd"], 56, 3.5, 11, 0.14);
+      emitStreaks("#2f6bff", 18);
       launchBall({
         ...shot.ball,
         radius: 10,
-        trailColor: "#10e587",
+        trailColor: "#2f6bff",
         maxTrail: 20,
         decay: 0.0055,
       });
@@ -678,13 +678,13 @@
       ];
       const shot = variants[Math.floor(Math.random() * variants.length)];
       spawnBatsman(shot.style);
-      emitRing(cx, cy, "#00b4ff", Math.min(w, h) * 0.36, 5);
-      emitParticles(cx, cy, ["#00b4ff", "#10e587", "#60d5ff"], 36, 3, 9, 0.12);
-      emitStreaks("#00b4ff", 12);
+      emitRing(cx, cy, "#60a5fa", Math.min(w, h) * 0.36, 5);
+      emitParticles(cx, cy, ["#60a5fa", "#2f6bff", "#93c5fd"], 36, 3, 9, 0.12);
+      emitStreaks("#60a5fa", 12);
       launchBall({
         ...shot.ball,
         radius: 9,
-        trailColor: "#00b4ff",
+        trailColor: "#60a5fa",
         maxTrail: 18,
         decay: 0.0065,
       });
@@ -697,8 +697,8 @@
       const cx = w * 0.5;
       const cy = h * 0.48;
       spawnBatsman("nudge");
-      emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.22, 4);
-      emitParticles(cx, cy, ["#10e587", "#00b4ff"], 14, 2, 5.5, 0.1);
+      emitRing(cx, cy, "#2f6bff", Math.min(w, h) * 0.22, 4);
+      emitParticles(cx, cy, ["#2f6bff", "#60a5fa"], 14, 2, 5.5, 0.1);
       // Gentle nudge into the gap
       launchBall({
         x: w * 0.25,
@@ -707,7 +707,7 @@
         vy: -h * 0.006,
         gravity: h * 0.00024,
         radius: 8,
-        trailColor: "#10e587",
+        trailColor: "#2f6bff",
         maxTrail: 12,
         decay: 0.01,
       });
