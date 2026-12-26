@@ -98,10 +98,15 @@ grant insert, update on public.user_best_scores to authenticated;
 grant select, insert on public.matches to authenticated;
 
 -- 6. Fast single-round-trip leaderboard RPC
+alter table public.profiles
+  add column if not exists phone text;
+
+drop function if exists public.get_leaderboard(text);
 create or replace function public.get_leaderboard(p_mode text)
 returns table (
   user_id uuid,
   display_name text,
+  avatar_url text,
   best_runs integer,
   best_sr integer
 )
@@ -113,6 +118,7 @@ as $$
   select
     s.user_id,
     coalesce(p.display_name, 'Player') as display_name,
+    p.avatar_url,
     s.best_runs,
     s.best_sr
   from public.user_best_scores s

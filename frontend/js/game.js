@@ -68,13 +68,25 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function safeHttpsUrl(url) {
+function safeAvatarUrl(url) {
+  const raw = String(url || "").trim();
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(raw)) {
+    return raw;
+  }
   try {
-    const parsed = new URL(String(url || ""));
+    const parsed = new URL(raw);
     return parsed.protocol === "https:" ? parsed.href : "";
   } catch {
     return "";
   }
+}
+
+function renderAvatarMarkup(avatarUrl, name) {
+  const safeUrl = safeAvatarUrl(avatarUrl);
+  if (safeUrl) {
+    return `<img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(name || "Player")}" referrerpolicy="no-referrer" />`;
+  }
+  return escapeHtml((name || "P").charAt(0).toUpperCase());
 }
 
 const screens = {
@@ -994,30 +1006,87 @@ function getDisplayName(user) {
   return meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
 }
 
-function updateAuthUI(user) {
-  const name = getDisplayName(user);
+let user = null;
+let pendingAvatarUrl = "";
+
+function closeUserMenu() {
+  const menu = el("user-menu");
+  const authBtn = el("auth-btn");
+  if (menu) menu.classList.add("hidden");
+  if (authBtn) authBtn.setAttribute("aria-expanded", "false");
+}
+
+function applyHeaderProfile(name, avatarUrl) {
+  const authBtn = el("auth-btn");
+  const authLabel = authBtn?.querySelector("span:last-child");
+  const headerAvatar = el("header-avatar");
+  const headerIcon = el("header-user-icon");
+  const safeUrl = safeAvatarUrl(avatarUrl);
+
+  if (authLabel) authLabel.textContent = name;
+  if (headerAvatar && headerIcon) {
+    if (safeUrl) {
+      headerAvatar.innerHTML = `<img src="${escapeHtml(safeUrl)}" alt="" referrerpolicy="no-referrer" />`;
+      headerAvatar.classList.remove("hidden");
+      headerIcon.classList.add("hidden");
+    } else {
+      headerAvatar.innerHTML = "";
+      headerAvatar.classList.add("hidden");
+      headerIcon.classList.remove("hidden");
+    }
+  }
+}
+
+function populateProfileForm(profile) {
+  if (!profile) return;
+  pendingAvatarUrl = safeAvatarUrl(profile.avatarUrl);
+  const avatarEl = el("profile-avatar");
+  if (avatarEl) avatarEl.innerHTML = renderAvatarMarkup(pendingAvatarUrl, profile.displayName);
+  el("profile-avatar-remove")?.classList.toggle("hidden", !pendingAvatarUrl);
+  if (el("profile-name-input")) el("profile-name-input").value = profile.displayName || "";
+  if (el("profile-email-input")) el("profile-email-input").value = profile.email || "";
+  if (el("profile-phone-input")) el("profile-phone-input").value = profile.phone || "";
+  el("profile-save-status")?.classList.add("hidden");
+}
+
+async function updateAuthUI(u) {
+  user = u;
   const authBtn = el("auth-btn");
   const statusText = el("account-status-text");
   const statusAction = el("account-status-action");
+  const authLabel = authBtn?.querySelector("span:last-child");
+  closeUserMenu();
 
-  const authLabel = authBtn?.querySelector("span");
   if (user) {
-    if (authLabel) authLabel.textContent = name;
-    statusText.textContent = `Signed in as ${name} (cloud sync active)`;
-    statusAction.textContent = "Manage Account";
+    const meta = user.user_metadata || {};
+    const fallbackName =
+      meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
+    const fallbackAvatar = meta.avatar_url || meta.picture || "";
+    applyHeaderProfile(fallbackName, fallbackAvatar);
+    statusText.textContent = `Signed in as ${fallbackName} (cloud sync active)`;
+    statusAction.textContent = "Edit Profile";
     el("auth-logged-out-view").classList.add("hidden");
     el("auth-logged-in-view").classList.remove("hidden");
     el("auth-modal-title").textContent = "Player Profile";
-    el("profile-name").textContent = name;
-    el("profile-email").textContent = user.email || "";
+    populateProfileForm({
+      displayName: fallbackName,
+      email: user.email || "",
+      phone: "",
+      avatarUrl: fallbackAvatar,
+    });
 
-    const avatarUrl = safeHttpsUrl(user.user_metadata?.avatar_url || user.user_metadata?.picture);
-    const avatarEl = el("profile-avatar");
-    avatarEl.innerHTML = avatarUrl
-      ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" />`
-      : escapeHtml(name.charAt(0).toUpperCase());
+    if (window.gplBackend?.getProfile) {
+      const profile = await window.gplBackend.getProfile();
+      if (profile && user && user.id === u.id) {
+        applyHeaderProfile(profile.displayName, profile.avatarUrl);
+        statusText.textContent = `Signed in as ${profile.displayName} (cloud sync active)`;
+        populateProfileForm(profile);
+      }
+    }
   } else {
     if (authLabel) authLabel.textContent = "Sign In";
+    el("header-avatar")?.classList.add("hidden");
+    el("header-user-icon")?.classList.remove("hidden");
     statusText.textContent = "Playing as Guest (scores saved on this device)";
     statusAction.textContent = "Sign in with Google / Email";
     el("auth-logged-out-view").classList.remove("hidden");
@@ -1030,8 +1099,13 @@ function updateAuthUI(user) {
 }
 
 function openAuthModal() {
+  closeUserMenu();
   el("auth-error").classList.add("hidden");
+  el("profile-save-status")?.classList.add("hidden");
   el("auth-modal").classList.remove("hidden");
+  if (user && window.gplBackend?.getProfile) {
+    window.gplBackend.getProfile().then((p) => p && populateProfileForm(p));
+  }
 }
 
 function closeAuthModal() {
@@ -1044,7 +1118,34 @@ function showAuthError(msg) {
   errEl.classList.remove("hidden");
 }
 
-el("auth-btn").addEventListener("click", openAuthModal);
+el("auth-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!user) {
+    openAuthModal();
+    return;
+  }
+  const menu = el("user-menu");
+  if (!menu) return;
+  const willOpen = menu.classList.contains("hidden");
+  menu.classList.toggle("hidden", !willOpen);
+  el("auth-btn")?.setAttribute("aria-expanded", String(willOpen));
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".user-menu-wrap")) {
+    closeUserMenu();
+  }
+});
+
+el("menu-profile-btn")?.addEventListener("click", openAuthModal);
+
+el("menu-logout-btn")?.addEventListener("click", async () => {
+  closeUserMenu();
+  await window.gplBackend.signOut();
+  updateAuthUI(null);
+  closeAuthModal();
+});
+
 el("account-status-action").addEventListener("click", openAuthModal);
 bindModalDismiss("auth-modal", "close-auth-btn", "continue-guest-btn");
 
@@ -1091,16 +1192,83 @@ el("email-auth-form").addEventListener("submit", async (e) => {
   }
 });
 
-el("signout-btn").addEventListener("click", async () => {
-  await window.gplBackend.signOut();
-  updateAuthUI(null);
-  closeAuthModal();
+el("profile-avatar-file")?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const minDim = Math.min(img.width, img.height);
+      const sx = (img.width - minDim) / 2;
+      const sy = (img.height - minDim) / 2;
+      ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+      pendingAvatarUrl = canvas.toDataURL("image/jpeg", 0.78);
+      const avatarEl = el("profile-avatar");
+      const nameVal = el("profile-name-input")?.value.trim() || "Player";
+      if (avatarEl) avatarEl.innerHTML = renderAvatarMarkup(pendingAvatarUrl, nameVal);
+      el("profile-avatar-remove")?.classList.remove("hidden");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+el("profile-avatar-remove")?.addEventListener("click", () => {
+  pendingAvatarUrl = "";
+  const fileInput = el("profile-avatar-file");
+  if (fileInput) fileInput.value = "";
+  const nameVal = el("profile-name-input")?.value.trim() || "Player";
+  const avatarEl = el("profile-avatar");
+  if (avatarEl) avatarEl.innerHTML = renderAvatarMarkup("", nameVal);
+  el("profile-avatar-remove")?.classList.add("hidden");
+});
+
+el("profile-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const statusEl = el("profile-save-status");
+  const saveBtn = el("save-profile-btn");
+  const displayName = el("profile-name-input")?.value.trim() || "Player";
+  const phone = el("profile-phone-input")?.value.trim() || "";
+
+  if (saveBtn) saveBtn.disabled = true;
+  if (statusEl) {
+    statusEl.className = "profile-save-status";
+    statusEl.textContent = "Saving...";
+    statusEl.classList.remove("hidden");
+  }
+
+  try {
+    const saved = await window.gplBackend.updateProfile({
+      displayName,
+      phone,
+      avatarUrl: pendingAvatarUrl,
+    });
+    applyHeaderProfile(saved.displayName, saved.avatarUrl);
+    el("account-status-text").textContent = `Signed in as ${saved.displayName} (cloud sync active)`;
+    if (statusEl) {
+      statusEl.className = "profile-save-status ok";
+      statusEl.textContent = "Profile updated! Visible on your profile and scorecard.";
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = "profile-save-status err";
+      statusEl.textContent = err.message || "Could not save profile.";
+    }
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
 });
 
 function leaderboardRowsKey(rows) {
   return (rows || [])
     .slice(0, 10)
-    .map((r, idx) => `${Number(r.rank) || idx + 1}:${r.userId || ""}:${r.name || ""}:${Number(r.runs) || 0}:${r.isMe ? 1 : 0}`)
+    .map((r, idx) => `${Number(r.rank) || idx + 1}:${r.userId || ""}:${r.name || ""}:${r.avatarUrl || ""}:${Number(r.runs) || 0}:${r.isMe ? 1 : 0}`)
     .join("|");
 }
 
@@ -1117,7 +1285,10 @@ function renderLeaderboardRows(rows, animate = true) {
       (r, idx) => `
       <div class="lb-row ${animClass} ${r.isMe ? "me" : ""}" style="--row-i: ${idx};">
         <span class="lb-rank">#${Number(r.rank) || idx + 1}</span>
-        <span class="lb-name">${escapeHtml(r.name)}${r.isMe ? " (You)" : ""}</span>
+        <span class="lb-player">
+          <span class="lb-avatar">${renderAvatarMarkup(r.avatarUrl, r.name)}</span>
+          <span class="lb-name">${escapeHtml(r.name)}${r.isMe ? " (You)" : ""}</span>
+        </span>
         <span class="lb-score">${Number(r.runs) || 0} runs</span>
       </div>`
     )

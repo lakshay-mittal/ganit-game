@@ -39,6 +39,7 @@ module.exports = async function handler(req, res) {
         rank: idx + 1,
         userId: r.user_id,
         name: r.display_name || "Player",
+        avatarUrl: r.avatar_url || null,
         runs: r.best_runs,
         sr: r.best_sr,
       }));

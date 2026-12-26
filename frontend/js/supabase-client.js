@@ -70,16 +70,34 @@
 
   async function syncProfile(user) {
     if (!client || !user) return;
+    const { data: existing } = await client
+      .from("profiles")
+      .select("id, display_name, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
     const meta = user.user_metadata || {};
-    const displayName =
+    const defaultName =
       meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Player");
-    await client.from("profiles").upsert({
-      id: user.id,
-      email: user.email || null,
-      display_name: displayName,
-      avatar_url: meta.avatar_url || meta.picture || null,
-      updated_at: new Date().toISOString(),
-    });
+    const defaultAvatar = meta.avatar_url || meta.picture || null;
+
+    if (!existing) {
+      await client.from("profiles").insert({
+        id: user.id,
+        email: user.email || null,
+        display_name: defaultName,
+        avatar_url: defaultAvatar,
+        updated_at: new Date().toISOString(),
+      });
+    } else {
+      const patch = {};
+      if (!existing.display_name && defaultName) patch.display_name = defaultName;
+      if (!existing.avatar_url && defaultAvatar) patch.avatar_url = defaultAvatar;
+      if (Object.keys(patch).length) {
+        patch.updated_at = new Date().toISOString();
+        await client.from("profiles").update(patch).eq("id", user.id);
+      }
+    }
   }
 
   async function migrateGuestScores(user) {
@@ -178,6 +196,70 @@
       if (!client) return;
       await client.auth.signOut();
       currentUser = null;
+    },
+
+    async getProfile() {
+      if (!currentUser) return null;
+      const meta = currentUser.user_metadata || {};
+      const fallback = {
+        displayName: meta.full_name || meta.name || (currentUser.email ? currentUser.email.split("@")[0] : "Player"),
+        email: currentUser.email || "",
+        phone: "",
+        avatarUrl: meta.avatar_url || meta.picture || "",
+      };
+      if (!client) return fallback;
+      try {
+        const { data } = await client
+          .from("profiles")
+          .select("display_name, email, phone, avatar_url")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+        if (!data) return fallback;
+        return {
+          displayName: data.display_name || fallback.displayName,
+          email: data.email || fallback.email,
+          phone: data.phone || "",
+          avatarUrl: data.avatar_url || fallback.avatarUrl || "",
+        };
+      } catch {
+        return fallback;
+      }
+    },
+
+    async updateProfile({ displayName, phone, avatarUrl }) {
+      if (!client || !currentUser) throw new Error("Not signed in.");
+      const cleanName = String(displayName || "").trim() || "Player";
+      const cleanPhone = String(phone || "").trim();
+      const cleanAvatar = avatarUrl ? String(avatarUrl).trim() : null;
+
+      const { error } = await client.from("profiles").upsert({
+        id: currentUser.id,
+        email: currentUser.email || null,
+        display_name: cleanName,
+        phone: cleanPhone || null,
+        avatar_url: cleanAvatar,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+
+      // Sync display name to auth metadata (avoid storing large base64 images in JWT)
+      await client.auth.updateUser({
+        data: {
+          full_name: cleanName,
+          ...(cleanAvatar && cleanAvatar.startsWith("https://") ? { avatar_url: cleanAvatar } : {}),
+        },
+      }).catch(() => {});
+
+      const { data: userData } = await client.auth.getUser().catch(() => ({ data: null }));
+      if (userData?.user) currentUser = userData.user;
+
+      ["superover", "t5", "endless"].forEach((m) => invalidateLbCache(m));
+      return {
+        displayName: cleanName,
+        email: currentUser.email || "",
+        phone: cleanPhone,
+        avatarUrl: cleanAvatar || "",
+      };
     },
 
     async loadBestScores() {
@@ -283,6 +365,7 @@
           rank: idx + 1,
           userId: r.user_id || r.userId,
           name: r.display_name || r.name || nameMap[r.user_id] || "Player",
+          avatarUrl: r.avatar_url || r.avatarUrl || null,
           runs: r.best_runs ?? r.runs,
           sr: r.best_sr ?? r.sr,
           isMe: Boolean(currentUser && (r.user_id || r.userId) === currentUser.id),
