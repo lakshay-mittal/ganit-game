@@ -23,8 +23,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=12" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css?v=14" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -49,18 +49,34 @@
         </div>
       </button>
       <div class="header-actions">
-        <button id="home-btn" class="icon-btn hidden" title="Change Mode / Home">🏠 Home</button>
-        <button id="music-toggle" class="icon-btn" title="Toggle Background Music" aria-label="Toggle Background Music">🎵</button>
-        <button id="sound-toggle" class="icon-btn hidden" title="Toggle Sound FX" aria-label="Toggle Sound FX">🔊</button>
-        <button id="leaderboard-btn" class="icon-btn" title="Leaderboard">🏆 Ranks</button>
-        <button id="how-to-btn" class="icon-btn" title="Vedic Tricks Guide">📖 Tricks</button>
-        <button id="auth-btn" class="icon-btn auth-pill" title="Account">👤 Sign In</button>
+        <button id="home-btn" class="icon-btn hidden" title="Change Mode / Home">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+          <span>Home</span>
+        </button>
+        <button id="music-toggle" class="icon-btn" title="Toggle Background Music" aria-label="Toggle Background Music">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </button>
+        <button id="sound-toggle" class="icon-btn hidden" title="Toggle Sound FX" aria-label="Toggle Sound FX">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+        </button>
+        <button id="leaderboard-btn" class="icon-btn" title="Leaderboard">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 5h12v6a6 6 0 0 1-12 0V5Z"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+          <span>Ranks</span>
+        </button>
+        <button id="how-to-btn" class="icon-btn" title="Vedic Tricks Guide">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          <span>Tricks</span>
+        </button>
+        <button id="auth-btn" class="icon-btn auth-pill" title="Account">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span>Sign In</span>
+        </button>
       </div>
     </header>
 
     <!-- Start / Mode Selection Screen -->
     <section id="start-screen" class="card start-screen">
-      <div class="hero-tag">🇮🇳 For Folks Who Actually Like Math</div>
+      <div class="hero-tag">DESI MENTAL MATH CRICKET</div>
       <h2>Step up to the crease.<br /><span>Calculate at 150 km/h.</span></h2>
       <p class="hero-desc">
         Chase targets using Vedic sutras, ₹ GST &amp; Crore math, Train speeds, and Shakuntala Devi cube roots.
@@ -69,7 +85,9 @@
 
       <div class="mode-grid">
         <button class="mode-card" data-mode="superover">
-          <div class="mode-icon">⚡</div>
+          <div class="mode-icon">
+            <svg class="ui-icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
           <div class="mode-title">Super Over</div>
           <div class="mode-meta">6 Balls • 2 Wickets • Target 22</div>
           <div class="mode-desc">60-second adrenaline rush. Every ball counts.</div>
@@ -77,14 +95,18 @@
 
         <button class="mode-card featured" data-mode="t5">
           <div class="mode-badge">POPULAR</div>
-          <div class="mode-icon">🏆</div>
+          <div class="mode-icon">
+            <svg class="ui-icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 5h12v6a6 6 0 0 1-12 0V5Z"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+          </div>
           <div class="mode-title">T5 Chase</div>
           <div class="mode-meta">30 Balls • 3 Wickets • Target 95</div>
           <div class="mode-desc">Build partnerships, unlock Free Hits, win the cup.</div>
         </button>
 
         <button class="mode-card" data-mode="endless">
-          <div class="mode-icon">♾️</div>
+          <div class="mode-icon">
+            <svg class="ui-icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>
+          </div>
           <div class="mode-title">Net Practice</div>
           <div class="mode-meta">Endless • 3 Wickets • High Score</div>
           <div class="mode-desc">How many runs can you pile up before getting bowled?</div>
@@ -143,7 +165,7 @@
           </div>
           <div class="stat-pill">
             <span class="stat-label">STREAK</span>
-            <span id="streak-display" class="stat-val">0 🔥</span>
+            <span id="streak-display" class="stat-val">0</span>
           </div>
         </div>
 
@@ -183,7 +205,7 @@
       <section id="question-phase" class="card question-phase hidden">
         <div class="q-top">
           <span id="q-category" class="q-category">VEDIC SUTRA</span>
-          <span id="timer-urgency" class="timer-urgency hidden" role="status" aria-live="polite">⚡ HURRY — FINAL SECONDS!</span>
+          <span id="timer-urgency" class="timer-urgency hidden" role="status" aria-live="polite">HURRY — FINAL SECONDS</span>
           <span id="q-reward" class="q-reward">Playing for 4 Runs</span>
         </div>
 
@@ -227,7 +249,7 @@
         <div id="result-badge" class="result-badge">SIXER! +6</div>
         <div id="result-commentary" class="result-commentary"></div>
         <div class="trick-box">
-          <div class="trick-label">💡 MENTAL MATH SHORTCUT</div>
+          <div class="trick-label">MENTAL MATH SHORTCUT</div>
           <div id="trick-text" class="trick-text"></div>
         </div>
         <button id="next-ball-btn" class="primary-btn">Next Ball →</button>
@@ -242,7 +264,7 @@
 
     <!-- Match Over Modal / Summary -->
     <section id="summary-screen" class="card summary-screen hidden">
-      <div id="summary-verdict" class="summary-verdict">VICTORY! 🏆</div>
+      <div id="summary-verdict" class="summary-verdict">VICTORY</div>
       <p id="summary-sub" class="summary-sub"></p>
 
       <div class="summary-stats">
@@ -265,7 +287,7 @@
       </div>
 
       <div class="summary-actions">
-        <button id="play-again-btn" class="primary-btn">Play Again 🔄</button>
+        <button id="play-again-btn" class="primary-btn">Play Again</button>
         <button id="change-mode-btn" class="secondary-btn">Change Mode</button>
       </div>
     </section>
@@ -275,7 +297,7 @@
       <div class="modal-card tricks-modal-card">
         <div class="modal-header">
           <div class="tour-header-left">
-            <h3>📖 Coach Ganit's Guided Tour</h3>
+            <h3>Coach Ganit's Guided Tour</h3>
             <span id="trick-counter" class="trick-counter">Trick 1 of 6</span>
           </div>
           <button id="close-modal-btn" class="icon-btn" type="button" aria-label="Close Tricks">✕</button>
@@ -315,7 +337,7 @@
     <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card auth-card">
         <div class="modal-header">
-          <h3 id="auth-modal-title">🏏 Player Sign In</h3>
+          <h3 id="auth-modal-title">Player Sign In</h3>
           <button id="close-auth-btn" class="icon-btn">✕</button>
         </div>
 
@@ -344,7 +366,7 @@
 
         <div id="auth-logged-in-view" class="hidden">
           <div class="profile-summary">
-            <div class="profile-avatar" id="profile-avatar">🏏</div>
+            <div class="profile-avatar" id="profile-avatar">P</div>
             <div>
               <div class="profile-name" id="profile-name">Player</div>
               <div class="profile-email" id="profile-email"></div>
@@ -360,7 +382,7 @@
     <div id="leaderboard-modal" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card">
         <div class="modal-header">
-          <h3>🏆 GPL Leaderboard</h3>
+          <h3>GPL Leaderboard</h3>
           <button id="close-leaderboard-btn" class="icon-btn">✕</button>
         </div>
         <div class="lb-tabs">
@@ -375,11 +397,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/backend/config/config.js"></script>
-  <script src="/js/supabase-client.js?v=13"></script>
-  <script src="/js/audio.js?v=12"></script>
-  <script src="/js/fx.js?v=12"></script>
-  <script src="/js/questions.js?v=12"></script>
-  <script src="/js/ai-questions.js?v=12"></script>
-  <script src="/js/game.js?v=13"></script>
+  <script src="/js/supabase-client.js?v=14"></script>
+  <script src="/js/audio.js?v=14"></script>
+  <script src="/js/fx.js?v=14"></script>
+  <script src="/js/questions.js?v=14"></script>
+  <script src="/js/ai-questions.js?v=14"></script>
+  <script src="/js/game.js?v=14"></script>
 </body>
 </html>

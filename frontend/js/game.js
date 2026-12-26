@@ -76,7 +76,7 @@ async function renderBestScores() {
   if (best.t5) parts.push(`T5 Best: ${best.t5}`);
   if (best.endless) parts.push(`Net Practice Best: ${best.endless}`);
   el("best-scores-bar").textContent = parts.length
-    ? "🏅 " + parts.join("  •  ")
+    ? parts.join("  •  ")
     : "Set your first high score!";
 }
 
@@ -158,11 +158,11 @@ function updateHUD() {
 
   const sr = state.ballsFaced > 0 ? Math.round((state.runs / state.ballsFaced) * 100) : 0;
   el("sr-display").textContent = sr;
-  el("streak-display").textContent = `${state.streak} 🔥`;
+  el("streak-display").textContent = `${state.streak}${state.streak >= 3 ? "x" : ""}`;
 
   const banner = el("status-banner");
   if (state.freeHit) {
-    banner.textContent = "⚡ FREE HIT! You can't get out on this ball — swing for a SIX!";
+    banner.textContent = "FREE HIT — Your stumps are protected on this ball. Swing for a SIX.";
     banner.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
@@ -372,13 +372,13 @@ async function endMatch(won) {
   await renderBestScores();
 
   if (mode.target === null) {
-    el("summary-verdict").textContent = `INNINGS COMPLETE! 🏏`;
+    el("summary-verdict").textContent = "INNINGS COMPLETE";
     el("summary-sub").textContent = `You scored ${state.runs} runs in ${state.ballsFaced} balls.`;
   } else if (won) {
-    el("summary-verdict").textContent = `VICTORY! 🏆`;
+    el("summary-verdict").textContent = "VICTORY";
     el("summary-sub").textContent = `Chased ${mode.target} with ${mode.wickets - state.wickets} wicket(s) in hand!`;
   } else {
-    el("summary-verdict").textContent = `DEFEAT 😔`;
+    el("summary-verdict").textContent = "INNINGS OVER";
     el("summary-sub").textContent = `Fell ${mode.target - state.runs} run(s) short of ${mode.target}.`;
   }
 
@@ -469,12 +469,12 @@ document.addEventListener("keydown", (e) => {
 // Sound & Music toggles
 el("music-toggle")?.addEventListener("click", () => {
   const on = window.soundFX.toggleMusic();
-  el("music-toggle").textContent = on ? "🎵" : "🎵✕";
+  el("music-toggle").classList.toggle("is-muted", !on);
 });
 
 el("sound-toggle").addEventListener("click", () => {
   window.soundFX.enabled = !window.soundFX.enabled;
-  el("sound-toggle").textContent = window.soundFX.enabled ? "🔊" : "🔇";
+  el("sound-toggle").classList.toggle("is-muted", !window.soundFX.enabled);
   if (window.soundFX.enabled) {
     window.soundFX.toggleOn();
   }
@@ -495,7 +495,7 @@ const TRICKS_DATA = [
       prompt: "Your turn! What is 63 × 11?",
       options: [683, 693, 703],
       answer: 693,
-      praise: "Boom! 6+3=9 right in the middle → 693! Pure timing! 🏏",
+      praise: "Boom! 6+3=9 right in the middle → 693. Pure timing.",
     },
   },
   {
@@ -512,7 +512,7 @@ const TRICKS_DATA = [
       prompt: "Try one! 95 × 96 = ?",
       options: [9120, 9020, 9220],
       answer: 9120,
-      praise: "Cracking four! 95−4=91 and 5×4=20 → 9120! 🔥",
+      praise: "Cracking four! 95−4=91 and 5×4=20 → 9120.",
     },
   },
   {
@@ -529,7 +529,7 @@ const TRICKS_DATA = [
       prompt: "Quick! 38 × 42 = ?",
       options: [1596, 1586, 1604],
       answer: 1596,
-      praise: "Spot on! 40² − 2² = 1600 − 4 = 1596! ⚡",
+      praise: "Spot on! 40² − 2² = 1600 − 4 = 1596.",
     },
   },
   {
@@ -546,7 +546,7 @@ const TRICKS_DATA = [
       prompt: "Smash this six! 64 × 66 = ?",
       options: [4224, 4124, 4214],
       answer: 4224,
-      praise: "MAXIMUM! 6×7=42 and 4×6=24 → 4224! 🚀",
+      praise: "MAXIMUM! 6×7=42 and 4×6=24 → 4224.",
     },
   },
   {
@@ -563,7 +563,7 @@ const TRICKS_DATA = [
       prompt: "Find ∛15,625 (hint: ends in 5!)",
       options: [25, 35, 15],
       answer: 25,
-      praise: "Genius! 15 sits between 2³(8) and 3³(27), ends in 5 → 25! 🏆",
+      praise: "Spot on! 15 sits between 2³(8) and 3³(27), ends in 5 → 25.",
     },
   },
   {
@@ -580,7 +580,7 @@ const TRICKS_DATA = [
       prompt: "72 km/h in m/s = ?",
       options: [18, 20, 24],
       answer: 20,
-      praise: "72 ÷ 18 = 4, 4 × 5 = 20 m/s! You're ready for the crease! 🎯",
+      praise: "72 ÷ 18 = 4, 4 × 5 = 20 m/s. You're ready for the crease.",
     },
   },
 ];
@@ -611,7 +611,7 @@ function buildTrickTrack() {
           .join("")}
       </div>
       <div class="trick-practice">
-        <div class="practice-label">🎯 TRY IT: ${t.practice.prompt}</div>
+        <div class="practice-label">TRY IT: ${t.practice.prompt}</div>
         <div class="practice-options">
           ${t.practice.options
             .map(
@@ -646,7 +646,7 @@ function updateTrickDeck() {
     prevBtn.style.visibility = trickIndex === 0 ? "hidden" : "visible";
   }
   if (nextBtn) {
-    nextBtn.textContent = trickIndex === TRICKS_DATA.length - 1 ? "Done! Let's Play 🏏" : "Next →";
+    nextBtn.textContent = trickIndex === TRICKS_DATA.length - 1 ? "Done — Let's Play" : "Next →";
   }
 
   if (track) {
@@ -802,13 +802,14 @@ function updateAuthUI(user) {
   const statusText = el("account-status-text");
   const statusAction = el("account-status-action");
 
+  const authLabel = authBtn?.querySelector("span");
   if (user) {
-    authBtn.textContent = `👤 ${name}`;
+    if (authLabel) authLabel.textContent = name;
     statusText.textContent = `Signed in as ${name} (cloud sync active)`;
     statusAction.textContent = "Manage Account";
     el("auth-logged-out-view").classList.add("hidden");
     el("auth-logged-in-view").classList.remove("hidden");
-    el("auth-modal-title").textContent = "🏏 Player Profile";
+    el("auth-modal-title").textContent = "Player Profile";
     el("profile-name").textContent = name;
     el("profile-email").textContent = user.email || "";
 
@@ -818,12 +819,12 @@ function updateAuthUI(user) {
       ? `<img src="${avatarUrl}" alt="${name}" />`
       : name.charAt(0).toUpperCase();
   } else {
-    authBtn.textContent = "👤 Sign In";
+    if (authLabel) authLabel.textContent = "Sign In";
     statusText.textContent = "Playing as Guest (scores saved on this device)";
     statusAction.textContent = "Sign in with Google / Email";
     el("auth-logged-out-view").classList.remove("hidden");
     el("auth-logged-in-view").classList.add("hidden");
-    el("auth-modal-title").textContent = "🏏 Player Sign In";
+    el("auth-modal-title").textContent = "Player Sign In";
   }
 
   renderBestScores();
