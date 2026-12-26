@@ -273,6 +273,27 @@
       crouchY = 10;
       frontStride = 24;
       batColor = "#10e587";
+    } else if (bm.style === "bowled") {
+      batStart = -0.9;
+      batEnd = 0.25; // late awkward miss
+      leanX = -6;
+      crouchY = 4;
+      frontStride = 8;
+      batColor = "#ff4757";
+    } else if (bm.style === "caught") {
+      batStart = -0.6;
+      batEnd = 1.3; // mistimed sky-high edge
+      leanX = 4;
+      crouchY = 6;
+      frontStride = 12;
+      batColor = "#ff4757";
+    } else if (bm.style === "runout") {
+      batStart = -0.3;
+      batEnd = 0.9; // desperate forward dive
+      leanX = 32;
+      crouchY = 18;
+      frontStride = 30;
+      batColor = "#ff4757";
     }
 
     const batAngle = batStart + (batEnd - batStart) * swing;
@@ -431,7 +452,7 @@
         spin: (idx - 1) * 0.09 + (Math.random() - 0.5) * 0.06,
         len: 46,
         width: 4.5,
-        color: "#ffd166",
+        color: "#f3f6fb",
         alpha: 1,
       });
     });
@@ -446,7 +467,7 @@
         spin: (Math.random() - 0.5) * 0.25,
         len: 14,
         width: 3.5,
-        color: "#ff9f1c",
+        color: "#ff4757",
         alpha: 1,
       });
     });
@@ -580,11 +601,36 @@
     burstWicket(timedOut) {
       const cx = w * 0.5;
       const cy = h * 0.5;
-      emitRing(cx, cy, "#e63946", Math.min(w, h) * 0.38, 6);
-      emitParticles(cx, cy, ["#e63946", "#ff9f1c", "#fdf8ef"], 42, 3, 10, 0.16);
-      scatterStumps(cx, cy);
+      emitRing(cx, cy, "#ff4757", Math.min(w, h) * 0.38, 6);
+      emitParticles(cx, cy, ["#ff4757", "#ff6b81", "#f3f6fb"], 42, 3, 10, 0.16);
       screenImpact("fx-shake-hard");
-      showCinematic(timedOut ? "RUN OUT!" : "CLEAN BOWLED!", "STUMPS SHATTERED", "out");
+
+      if (timedOut) {
+        spawnBatsman("runout");
+        scatterStumps(Math.min(w * 0.32, 310), h * 0.74);
+        showCinematic("RUN OUT!", "SHORT OF THE CREASE", "out");
+        return;
+      }
+
+      if (Math.random() < 0.5) {
+        spawnBatsman("bowled");
+        scatterStumps(Math.min(w * 0.28, 280), h * 0.74);
+        showCinematic("CLEAN BOWLED!", "TIMBER — STUMPS SHATTERED", "out");
+      } else {
+        spawnBatsman("caught");
+        launchBall({
+          x: w * 0.25,
+          y: h * 0.66,
+          vx: w * 0.008,
+          vy: -h * 0.015,
+          gravity: h * 0.00032,
+          radius: 9,
+          trailColor: "#ff4757",
+          maxTrail: 16,
+          decay: 0.008,
+        });
+        showCinematic("CAUGHT OUT!", "SKYED IT — SAFE HANDS", "out");
+      }
     },
 
     setUrgent(isUrgent) {
