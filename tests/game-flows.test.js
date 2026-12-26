@@ -181,6 +181,13 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
     assert.equal(netWin.verdict, "NET SESSION COMPLETE");
   });
 
+  it("restricts answer-input to whole-number digits (0-9) on desktop and mobile", () => {
+    const html = read("frontend/index.html");
+    assert.ok(html.includes('inputmode="numeric"'));
+    assert.ok(gameCode.includes("!/^[0-9]$/.test(e.key)"));
+    assert.ok(gameCode.includes('e.target.value.replace(/\\D+/g, "")'));
+  });
+
   it("initializes audio.js and supabase-client.js cleanly without browser globals", () => {
     const audioCode = read("frontend/js/audio.js");
     const audioSandbox = {

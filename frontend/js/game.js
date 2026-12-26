@@ -715,11 +715,36 @@ el("answer-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   submitAnswer();
 });
+const ALLOWED_NAV_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "Tab",
+  "Escape",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+]);
+
 el("answer-input")?.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.keyCode === 13) {
     e.preventDefault();
     e.stopPropagation();
     submitAnswer();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || ALLOWED_NAV_KEYS.has(e.key)) {
+    return;
+  }
+  if (!/^[0-9]$/.test(e.key)) {
+    e.preventDefault();
+  }
+});
+
+el("answer-input")?.addEventListener("input", (e) => {
+  const cleaned = e.target.value.replace(/\D+/g, "");
+  if (e.target.value !== cleaned) {
+    e.target.value = cleaned;
   }
 });
 el("next-ball-btn").addEventListener("click", nextStep);

@@ -34,7 +34,7 @@ describe("Questions Engine & Vedic Hints", () => {
           assert.equal(typeof q.prompt, "string");
           assert.ok(q.prompt.length > 0);
           assert.ok(!/NaN|undefined|null|\[object/i.test(q.prompt), `Corrupt prompt: ${q.prompt}`);
-          assert.ok(Number.isInteger(q.answer) && Number.isFinite(q.answer), `Invalid answer for "${q.prompt}": ${q.answer}`);
+          assert.ok(Number.isInteger(q.answer) && Number.isFinite(q.answer) && q.answer >= 0, `Invalid whole-number answer for "${q.prompt}": ${q.answer}`);
           assert.equal(typeof q.hint, "string");
           assert.ok(q.hint.length > 5);
           assert.ok(!/NaN|undefined|\[object/i.test(q.hint), `Corrupt hint: ${q.hint}`);
