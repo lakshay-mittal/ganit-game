@@ -112,6 +112,7 @@ function performGoHome(fromPopState = false) {
   state.phase = "start";
   showScreen("start");
   renderBestScores();
+  maybeStartPlatformTour(user ? user.id : "guest");
 }
 
 function goHome(fromPopState = false) {
@@ -941,6 +942,7 @@ function updateAuthUI(user) {
   }
 
   renderBestScores();
+  maybeStartPlatformTour(user ? user.id : "guest");
 }
 
 function openAuthModal() {
@@ -1088,10 +1090,112 @@ document.querySelectorAll(".lb-tab").forEach((tab) => {
   });
 });
 
+// --- First-Time Platform Spotlight Tour ---
+const PLATFORM_TOUR_STEPS = [
+  {
+    selector: ".mode-grid",
+    title: "Pick Your Match Format",
+    desc: "This is where you play! Choose Super Over (6 balls), T5 Chase (30 balls), or Endless Net Practice to step up to the crease.",
+  },
+  {
+    selector: "#music-toggle",
+    title: "Control Background Music",
+    desc: "Tap here anytime to mute or unmute the 124 BPM math-cricket techno track.",
+  },
+  {
+    selector: "#how-to-btn",
+    title: "Learn Mental Math Tricks",
+    desc: "Open Coach Ganit's Guided Tour before a match to practice Vedic shortcuts and speed tricks.",
+  },
+  {
+    selector: "#leaderboard-btn",
+    title: "Global Leaderboard",
+    desc: "Check how your top scores rank against other players across all three match formats.",
+  },
+  {
+    selector: "#auth-btn",
+    title: "Save Progress or Play as Guest",
+    desc: "Sign in with Google or Email to save innings to your profile—or jump straight in as Guest.",
+  },
+];
+
+let platformTourIdx = 0;
+let lastTourIdentity = null;
+
+function positionPlatformTour() {
+  const modal = el("platform-tour");
+  if (!modal || modal.classList.contains("hidden")) return;
+  const step = PLATFORM_TOUR_STEPS[platformTourIdx];
+  const target = document.querySelector(step.selector);
+  const spotlight = el("tour-spotlight");
+  const tooltip = el("tour-tooltip");
+  if (!target || !spotlight || !tooltip) return;
+
+  const rect = target.getBoundingClientRect();
+  const pad = 6;
+  spotlight.style.top = `${Math.max(4, rect.top - pad)}px`;
+  spotlight.style.left = `${Math.max(4, rect.left - pad)}px`;
+  spotlight.style.width = `${rect.width + pad * 2}px`;
+  spotlight.style.height = `${rect.height + pad * 2}px`;
+
+  el("tour-step-badge").textContent = `STEP ${platformTourIdx + 1} OF ${PLATFORM_TOUR_STEPS.length}`;
+  el("tour-title").textContent = step.title;
+  el("tour-desc").textContent = step.desc;
+  el("tour-next-btn").textContent =
+    platformTourIdx === PLATFORM_TOUR_STEPS.length - 1 ? "Let's Play" : "Next →";
+
+  const tipW = tooltip.offsetWidth || 320;
+  const tipH = tooltip.offsetHeight || 165;
+  const left = Math.min(
+    window.innerWidth - tipW - 12,
+    Math.max(12, rect.left + rect.width / 2 - tipW / 2)
+  );
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const top =
+    spaceBelow >= tipH + 20
+      ? rect.bottom + 14
+      : Math.max(12, rect.top - tipH - 14);
+
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${top}px`;
+}
+
+function finishPlatformTour() {
+  el("platform-tour")?.classList.add("hidden");
+  window.gplBackend?.markTourCompleted();
+}
+
+async function maybeStartPlatformTour(identity) {
+  if (lastTourIdentity === identity) return;
+  lastTourIdentity = identity;
+  if (screens.start.classList.contains("hidden")) return;
+
+  const done = window.gplBackend
+    ? await window.gplBackend.hasCompletedTour()
+    : false;
+  if (done || screens.start.classList.contains("hidden")) return;
+
+  platformTourIdx = 0;
+  el("platform-tour")?.classList.remove("hidden");
+  requestAnimationFrame(positionPlatformTour);
+}
+
+el("tour-next-btn")?.addEventListener("click", () => {
+  if (platformTourIdx >= PLATFORM_TOUR_STEPS.length - 1) {
+    finishPlatformTour();
+  } else {
+    platformTourIdx += 1;
+    positionPlatformTour();
+  }
+});
+el("tour-skip-btn")?.addEventListener("click", finishPlatformTour);
+window.addEventListener("resize", positionPlatformTour);
+
 // Init
 if (window.gplBackend) {
   window.gplBackend.initAuth(updateAuthUI);
   setTimeout(() => window.gplBackend.prefetchLeaderboards(), 150);
 } else {
   renderBestScores();
+  maybeStartPlatformTour(user ? user.id : "guest");
 }

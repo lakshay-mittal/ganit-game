@@ -304,5 +304,64 @@
       writeLbCache(modeKey, mapped);
       return mapped;
     },
+
+    async hasCompletedTour() {
+      const TOUR_KEY = "gpl_tour_done_v1";
+      if (currentUser && client) {
+        const userKey = `gpl_tour_done_u_${currentUser.id}`;
+        try {
+          if (localStorage.getItem(userKey) === "1") return true;
+        } catch {}
+        try {
+          const { data } = await client
+            .from("profiles")
+            .select("tour_completed")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+          if (data?.tour_completed) {
+            try { localStorage.setItem(userKey, "1"); } catch {}
+            return true;
+          }
+          return false;
+        } catch {
+          return false;
+        }
+      }
+
+      try {
+        if (localStorage.getItem(TOUR_KEY) === "1") return true;
+      } catch {}
+
+      try {
+        const res = await fetch("/api/tour-status");
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.completed) {
+            try { localStorage.setItem(TOUR_KEY, "1"); } catch {}
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    },
+
+    async markTourCompleted() {
+      const TOUR_KEY = "gpl_tour_done_v1";
+      try {
+        localStorage.setItem(TOUR_KEY, "1");
+        if (currentUser) localStorage.setItem(`gpl_tour_done_u_${currentUser.id}`, "1");
+      } catch {}
+
+      if (currentUser && client) {
+        try {
+          await client
+            .from("profiles")
+            .update({ tour_completed: true })
+            .eq("id", currentUser.id);
+        } catch {}
+      } else {
+        fetch("/api/tour-status", { method: "POST" }).catch(() => {});
+      }
+    },
   };
 })();

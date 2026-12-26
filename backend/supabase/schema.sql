@@ -110,3 +110,24 @@ as $$
 $$;
 
 grant execute on function public.get_leaderboard(text) to anon, authenticated;
+
+-- 7. One-time platform tour tracking (accounts + guest IP hashes)
+alter table public.profiles
+  add column if not exists tour_completed boolean not null default false;
+
+create table if not exists public.guest_tours (
+  ip_hash text primary key,
+  completed_at timestamptz default now()
+);
+
+alter table public.guest_tours enable row level security;
+
+create policy "Guest tour hashes are readable"
+  on public.guest_tours for select
+  using (true);
+
+create policy "Guest tour hashes are insertable"
+  on public.guest_tours for insert
+  with check (true);
+
+grant select, insert on public.guest_tours to anon, authenticated;

@@ -1926,3 +1926,71 @@ body.time-urgent::after {
   user-select: none;
   pointer-events: none;
 }
+
+/* --- First-Time Platform Spotlight Tour --- */
+.platform-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  isolation: isolate;
+}
+
+.tour-spotlight {
+  position: fixed;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(5, 8, 13, 0.74), 0 0 0 2.5px var(--turf);
+  transition:
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-tooltip {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  background: var(--bg-card);
+  border: 1px solid rgba(16, 229, 135, 0.38);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  transition:
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.tour-step-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--turf);
+  letter-spacing: 0.05em;
+}
+
+.tour-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.tour-desc {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.tour-actions {
+  display: flex;
+  justify-content: flex-end;
+}
