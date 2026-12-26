@@ -91,6 +91,9 @@ function showScreen(name) {
   el("home-btn").classList.toggle("hidden", !inGame);
   el("auth-btn").classList.toggle("hidden", inGame);
   el("leaderboard-btn").classList.toggle("hidden", inGame);
+  if (!inGame) {
+    el("how-to-btn")?.classList.remove("hidden");
+  }
 }
 
 let pushedMatchHistory = false;
@@ -143,6 +146,7 @@ function showPhase(name) {
   state.phase = name;
   Object.values(phases).forEach((p) => p.classList.add("hidden"));
   phases[name].classList.remove("hidden");
+  el("how-to-btn")?.classList.toggle("hidden", name === "question");
 }
 
 function calcRates() {
@@ -778,6 +782,7 @@ function updateTrickDeck() {
 }
 
 function openTricksModal() {
+  if (!screens.game.classList.contains("hidden") && state.phase === "question") return;
   if (window.soundFX) window.soundFX.click();
   trickIndex = 0;
   buildTrickTrack();

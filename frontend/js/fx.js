@@ -12,6 +12,7 @@
   let streaks = [];
   let balls = [];
   let stumps = [];
+  let batsmen = [];
   let rafId = null;
 
   function resize() {
@@ -179,11 +180,180 @@
       if (p.alpha <= 0.02) particles.splice(i, 1);
     }
 
-    if (particles.length || rings.length || streaks.length || balls.length || stumps.length) {
+    // Articulated Stick Batsman Shot Animations
+    for (let i = batsmen.length - 1; i >= 0; i--) {
+      const bm = batsmen[i];
+      bm.t += 1 / 78; // ~1.3s smooth playback at 60fps
+      if (bm.t >= 1) {
+        batsmen.splice(i, 1);
+        continue;
+      }
+      drawBatsman(bm);
+    }
+
+    if (particles.length || rings.length || streaks.length || balls.length || stumps.length || batsmen.length) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = null;
     }
+  }
+
+  function easeOutCubic(x) {
+    return 1 - Math.pow(1 - x, 3);
+  }
+
+  function spawnBatsman(style) {
+    batsmen.length = 0;
+    batsmen.push({
+      style,
+      t: 0,
+      x: Math.min(w * 0.24, 240),
+      y: h * 0.78,
+      scale: Math.min(1.15, Math.max(0.75, w / 900)),
+    });
+    ensureLoop();
+  }
+
+  function drawBatsman(bm) {
+    const p = bm.t;
+    const swing = easeOutCubic(Math.min(1, p * 2.1));
+    const fade = p > 0.75 ? 1 - (p - 0.75) / 0.25 : Math.min(1, p * 8);
+
+    // Shot-specific kinematics: torso lean, crouch, and bat angle (radians)
+    let batStart = -0.35;
+    let batEnd = 0.45;
+    let leanX = 6;
+    let crouchY = 0;
+    let frontStride = 14;
+    let batColor = "#10e587";
+
+    if (bm.style === "nudge") {
+      batStart = -0.25;
+      batEnd = 0.35;
+      leanX = 8;
+      frontStride = 12;
+      batColor = "#10e587";
+    } else if (bm.style === "straight") {
+      batStart = -0.85;
+      batEnd = 1.15;
+      leanX = 16;
+      frontStride = 22;
+      batColor = "#00b4ff";
+    } else if (bm.style === "cover") {
+      batStart = -1.1;
+      batEnd = 1.4;
+      leanX = 20;
+      crouchY = 4;
+      frontStride = 26;
+      batColor = "#00b4ff";
+    } else if (bm.style === "on") {
+      batStart = -0.7;
+      batEnd = 1.55;
+      leanX = 14;
+      frontStride = 20;
+      batColor = "#00b4ff";
+    } else if (bm.style === "pull") {
+      batStart = -1.9;
+      batEnd = 0.75;
+      leanX = -10;
+      crouchY = 5;
+      frontStride = 10;
+      batColor = "#10e587";
+    } else if (bm.style === "scoop") {
+      batStart = 0.5;
+      batEnd = -2.1; // sweeps up and behind head!
+      leanX = -12;
+      crouchY = 14;
+      frontStride = 16;
+      batColor = "#10e587";
+    } else if (bm.style === "slog") {
+      batStart = -1.5;
+      batEnd = 1.7;
+      leanX = 12;
+      crouchY = 10;
+      frontStride = 24;
+      batColor = "#10e587";
+    }
+
+    const batAngle = batStart + (batEnd - batStart) * swing;
+    const bodyLean = leanX * swing;
+    const dropY = crouchY * swing;
+    const stride = frontStride * swing;
+
+    ctx.save();
+    ctx.translate(bm.x, bm.y);
+    ctx.scale(bm.scale, bm.scale);
+    ctx.globalAlpha = Math.max(0, fade * 0.92);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Crease line under batsman
+    ctx.strokeStyle = "rgba(243, 246, 251, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.lineTo(44, 0);
+    ctx.stroke();
+
+    const hipX = bodyLean * 0.4;
+    const hipY = -36 + dropY;
+    const shoulderX = bodyLean;
+    const shoulderY = -70 + dropY;
+
+    // Legs
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(hipX, hipY);
+    ctx.lineTo(12 + stride, 0);
+    ctx.stroke();
+
+    // Torso
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(shoulderX, shoulderY);
+    ctx.stroke();
+
+    // Helmet / Head
+    ctx.fillStyle = "#00b4ff";
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(shoulderX + 3, shoulderY - 13, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hands & Bat
+    const handX = shoulderX + 12;
+    const handY = shoulderY + 12;
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY + 4);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    // Willow Bat swinging around hands
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.rotate(batAngle);
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 14);
+    ctx.stroke();
+
+    ctx.strokeStyle = batColor;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 14);
+    ctx.lineTo(0, 46);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
   }
 
   function emitParticles(x, y, colors, count, speedMin, speedMax, gravity = 0.14) {
@@ -312,68 +482,97 @@
     burstSix() {
       const cx = w * 0.5;
       const cy = h * 0.45;
+      const variants = [
+        {
+          style: "pull",
+          label: "MASSIVE PULL SHOT",
+          ball: { x: w * 0.24, y: h * 0.64, vx: w * 0.011, vy: -h * 0.016, gravity: h * 0.00026 },
+        },
+        {
+          style: "scoop",
+          label: "AUDACIOUS SCOOP",
+          ball: { x: w * 0.24, y: h * 0.66, vx: -w * 0.0045, vy: -h * 0.018, gravity: h * 0.00024 },
+        },
+        {
+          style: "slog",
+          label: "HUGE SLOG SWEEP",
+          ball: { x: w * 0.25, y: h * 0.68, vx: w * 0.012, vy: -h * 0.017, gravity: h * 0.00028 },
+        },
+      ];
+      const shot = variants[Math.floor(Math.random() * variants.length)];
+      spawnBatsman(shot.style);
       emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.48, 7);
       emitRing(cx, cy, "#00b4ff", Math.min(w, h) * 0.32, 4);
       emitParticles(cx, cy, ["#10e587", "#00b4ff", "#38ef7d", "#60d5ff"], 56, 3.5, 11, 0.14);
       emitStreaks("#10e587", 18);
-      // Soaring parabolic sixer trajectory
       launchBall({
-        x: w * 0.15,
-        y: h * 0.72,
-        vx: w * 0.011,
-        vy: -h * 0.017,
-        gravity: h * 0.00028,
+        ...shot.ball,
         radius: 10,
         trailColor: "#10e587",
         maxTrail: 20,
-        decay: 0.006,
+        decay: 0.0055,
       });
       screenImpact("fx-punch");
-      showCinematic("MAXIMUM +6", "OUT OF THE STADIUM", "six");
+      showCinematic("MAXIMUM +6", shot.label, "six");
     },
 
     burstFour() {
       const cx = w * 0.5;
       const cy = h * 0.48;
+      const variants = [
+        {
+          style: "straight",
+          label: "STRAIGHT DRIVE",
+          ball: { x: w * 0.25, y: h * 0.74, vx: w * 0.015, vy: -h * 0.002, gravity: h * 0.0001 },
+        },
+        {
+          style: "cover",
+          label: "CRACKING COVER DRIVE",
+          ball: { x: w * 0.25, y: h * 0.75, vx: w * 0.014, vy: -h * 0.0045, gravity: h * 0.00014 },
+        },
+        {
+          style: "on",
+          label: "SILKY ON DRIVE",
+          ball: { x: w * 0.25, y: h * 0.73, vx: w * 0.013, vy: -h * 0.0035, gravity: h * 0.00012 },
+        },
+      ];
+      const shot = variants[Math.floor(Math.random() * variants.length)];
+      spawnBatsman(shot.style);
       emitRing(cx, cy, "#00b4ff", Math.min(w, h) * 0.36, 5);
       emitParticles(cx, cy, ["#00b4ff", "#10e587", "#60d5ff"], 36, 3, 9, 0.12);
       emitStreaks("#00b4ff", 12);
-      // Fast turf-skimming boundary drive
       launchBall({
-        x: w * 0.12,
-        y: h * 0.76,
-        vx: w * 0.014,
-        vy: -h * 0.003,
-        gravity: h * 0.00012,
+        ...shot.ball,
         radius: 9,
         trailColor: "#00b4ff",
         maxTrail: 18,
-        decay: 0.007,
+        decay: 0.0065,
       });
       screenImpact("fx-shake-soft");
-      showCinematic("BOUNDARY +4", "PIERCED THE GAP", "four");
+      showCinematic("BOUNDARY +4", shot.label, "four");
     },
 
     burstRun(runs) {
       const cx = w * 0.5;
       const cy = h * 0.48;
-      emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.24, 4);
-      emitParticles(cx, cy, ["#10e587", "#00b4ff", "#38ef7d"], 18, 2.5, 6.5, 0.1);
-      // Smooth infield lob
+      spawnBatsman("nudge");
+      emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.22, 4);
+      emitParticles(cx, cy, ["#10e587", "#00b4ff"], 14, 2, 5.5, 0.1);
+      // Gentle nudge into the gap
       launchBall({
         x: w * 0.25,
-        y: h * 0.68,
-        vx: w * 0.0075,
-        vy: -h * 0.0085,
-        gravity: h * 0.00022,
+        y: h * 0.72,
+        vx: w * 0.0065,
+        vy: -h * 0.006,
+        gravity: h * 0.00024,
         radius: 8,
         trailColor: "#10e587",
-        maxTrail: 14,
-        decay: 0.009,
+        maxTrail: 12,
+        decay: 0.01,
       });
       showCinematic(
         runs > 0 ? `+${runs} RUN${runs > 1 ? "S" : ""}` : "FREE HIT SAFE!",
-        runs > 0 ? "CLEAN STRIKE" : "DOT BALL",
+        runs === 2 ? "QUICK TWO — SOFT NUDGE" : runs === 1 ? "WRISTY SINGLE" : "DOT BALL",
         "run"
       );
     },
