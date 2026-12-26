@@ -1102,9 +1102,16 @@ function openAuthModal() {
   closeUserMenu();
   el("auth-error").classList.add("hidden");
   el("profile-save-status")?.classList.add("hidden");
+  if (user && window.gplBackend?.getCachedProfile) {
+    populateProfileForm(window.gplBackend.getCachedProfile());
+  }
   el("auth-modal").classList.remove("hidden");
   if (user && window.gplBackend?.getProfile) {
-    window.gplBackend.getProfile().then((p) => p && populateProfileForm(p));
+    window.gplBackend.getProfile().then((p) => {
+      if (p && !el("auth-modal")?.classList.contains("hidden")) {
+        populateProfileForm(p);
+      }
+    });
   }
 }
 
@@ -1229,22 +1236,14 @@ el("profile-avatar-remove")?.addEventListener("click", () => {
   el("profile-avatar-remove")?.classList.add("hidden");
 });
 
-el("profile-form")?.addEventListener("submit", async (e) => {
+el("profile-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const statusEl = el("profile-save-status");
-  const saveBtn = el("save-profile-btn");
   const displayName = el("profile-name-input")?.value.trim() || "Player";
   const phone = el("profile-phone-input")?.value.trim() || "";
 
-  if (saveBtn) saveBtn.disabled = true;
-  if (statusEl) {
-    statusEl.className = "profile-save-status";
-    statusEl.textContent = "Saving...";
-    statusEl.classList.remove("hidden");
-  }
-
   try {
-    const saved = await window.gplBackend.updateProfile({
+    const saved = window.gplBackend.updateProfile({
       displayName,
       phone,
       avatarUrl: pendingAvatarUrl,
@@ -1253,15 +1252,22 @@ el("profile-form")?.addEventListener("submit", async (e) => {
     el("account-status-text").textContent = `Signed in as ${saved.displayName} (cloud sync active)`;
     if (statusEl) {
       statusEl.className = "profile-save-status ok";
-      statusEl.textContent = "Profile updated! Visible on your profile and scorecard.";
+      statusEl.textContent = "Saved! Visible on your profile and scorecard.";
+      statusEl.classList.remove("hidden");
     }
+    saved.syncPromise?.catch((err) => {
+      if (statusEl) {
+        statusEl.className = "profile-save-status err";
+        statusEl.textContent = err?.message || "Sync failed — please try again.";
+        statusEl.classList.remove("hidden");
+      }
+    });
   } catch (err) {
     if (statusEl) {
       statusEl.className = "profile-save-status err";
-      statusEl.textContent = err.message || "Could not save profile.";
+      statusEl.textContent = err?.message || "Could not save profile.";
+      statusEl.classList.remove("hidden");
     }
-  } finally {
-    if (saveBtn) saveBtn.disabled = false;
   }
 });
 

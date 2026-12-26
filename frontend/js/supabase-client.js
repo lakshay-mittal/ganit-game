@@ -33,8 +33,50 @@
   let currentUser = null;
   const LB_CACHE_KEY = "gpl_lb_cache_v1";
   const LB_TTL_MS = 60000;
+  const PROFILE_TTL_MS = 60000;
   const lbMemCache = {};
+  const profileMemCache = {};
   const inFlightLb = new Map();
+
+  function readProfileCache(userId) {
+    if (!userId) return null;
+    if (profileMemCache[userId]) return profileMemCache[userId];
+    try {
+      const raw = localStorage.getItem(`gpl_profile_u_${userId}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      profileMemCache[userId] = parsed;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeProfileCache(userId, profile) {
+    if (!userId) return;
+    const entry = { ...profile, ts: Date.now() };
+    profileMemCache[userId] = entry;
+    try {
+      localStorage.setItem(`gpl_profile_u_${userId}`, JSON.stringify(entry));
+    } catch {}
+  }
+
+  function patchLbUserCache(userId, displayName, avatarUrl) {
+    if (!userId) return;
+    ["superover", "t5", "endless"].forEach((modeKey) => {
+      const entry = readLbCache(modeKey);
+      if (!entry || !Array.isArray(entry.rows)) return;
+      let changed = false;
+      const nextRows = entry.rows.map((r) => {
+        if (r.userId === userId) {
+          changed = true;
+          return { ...r, name: displayName, avatarUrl: avatarUrl || null };
+        }
+        return r;
+      });
+      if (changed) writeLbCache(modeKey, nextRows);
+    });
+  }
 
   function readLbCache(modeKey) {
     const mem = lbMemCache[modeKey];
@@ -198,16 +240,26 @@
       currentUser = null;
     },
 
-    async getProfile() {
+    getCachedProfile() {
       if (!currentUser) return null;
+      const cached = readProfileCache(currentUser.id);
+      if (cached) return cached;
       const meta = currentUser.user_metadata || {};
-      const fallback = {
+      return {
         displayName: meta.full_name || meta.name || (currentUser.email ? currentUser.email.split("@")[0] : "Player"),
         email: currentUser.email || "",
         phone: "",
         avatarUrl: meta.avatar_url || meta.picture || "",
       };
+    },
+
+    async getProfile() {
+      if (!currentUser) return null;
+      const fallback = this.getCachedProfile();
       if (!client) return fallback;
+      if (fallback?.ts && Date.now() - fallback.ts < PROFILE_TTL_MS) {
+        return fallback;
+      }
       try {
         const { data } = await client
           .from("profiles")
@@ -215,51 +267,55 @@
           .eq("id", currentUser.id)
           .maybeSingle();
         if (!data) return fallback;
-        return {
+        const fresh = {
           displayName: data.display_name || fallback.displayName,
           email: data.email || fallback.email,
           phone: data.phone || "",
           avatarUrl: data.avatar_url || fallback.avatarUrl || "",
         };
+        writeProfileCache(currentUser.id, fresh);
+        return fresh;
       } catch {
         return fallback;
       }
     },
 
-    async updateProfile({ displayName, phone, avatarUrl }) {
+    updateProfile({ displayName, phone, avatarUrl }) {
       if (!client || !currentUser) throw new Error("Not signed in.");
       const cleanName = String(displayName || "").trim() || "Player";
       const cleanPhone = String(phone || "").trim();
       const cleanAvatar = avatarUrl ? String(avatarUrl).trim() : null;
+      const uid = currentUser.id;
+      const email = currentUser.email || "";
 
-      const { error } = await client.from("profiles").upsert({
-        id: currentUser.id,
-        email: currentUser.email || null,
-        display_name: cleanName,
-        phone: cleanPhone || null,
-        avatar_url: cleanAvatar,
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw error;
-
-      // Sync display name to auth metadata (avoid storing large base64 images in JWT)
-      await client.auth.updateUser({
-        data: {
-          full_name: cleanName,
-          ...(cleanAvatar && cleanAvatar.startsWith("https://") ? { avatar_url: cleanAvatar } : {}),
-        },
-      }).catch(() => {});
-
-      const { data: userData } = await client.auth.getUser().catch(() => ({ data: null }));
-      if (userData?.user) currentUser = userData.user;
-
-      ["superover", "t5", "endless"].forEach((m) => invalidateLbCache(m));
-      return {
+      const optimistic = {
         displayName: cleanName,
-        email: currentUser.email || "",
+        email,
         phone: cleanPhone,
         avatarUrl: cleanAvatar || "",
       };
+
+      // Sub-millisecond optimistic write-through cache + leaderboard patch
+      writeProfileCache(uid, optimistic);
+      patchLbUserCache(uid, cleanName, cleanAvatar);
+
+      // Persist to Supabase in background (non-blocking)
+      const syncPromise = client
+        .from("profiles")
+        .upsert({
+          id: uid,
+          email: email || null,
+          display_name: cleanName,
+          phone: cleanPhone || null,
+          avatar_url: cleanAvatar,
+          updated_at: new Date().toISOString(),
+        })
+        .then(({ error }) => {
+          if (error) throw error;
+          ["superover", "t5", "endless"].forEach((m) => invalidateLbCache(m));
+        });
+
+      return { ...optimistic, syncPromise };
     },
 
     async loadBestScores() {
