@@ -251,17 +251,20 @@
     async getLeaderboard(modeKey) {
       if (!client) return [];
 
-      // Fast path: single-round-trip SQL RPC if deployed
-      const rpcRes = await client.rpc("get_leaderboard", { p_mode: modeKey });
-      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
-        const mapped = rpcRes.data.map((r, idx) => ({
+      const mapRows = (rows, nameMap = {}) =>
+        rows.map((r, idx) => ({
           rank: idx + 1,
           userId: r.user_id,
-          name: r.display_name || "Player",
+          name: r.display_name || nameMap[r.user_id] || "Player",
           runs: r.best_runs,
           sr: r.best_sr,
           isMe: Boolean(currentUser && r.user_id === currentUser.id),
         }));
+
+      // Fast path: single-round-trip SQL RPC if deployed
+      const rpcRes = await client.rpc("get_leaderboard", { p_mode: modeKey });
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        const mapped = mapRows(rpcRes.data);
         writeLbCache(modeKey, mapped);
         return mapped;
       }
@@ -297,14 +300,7 @@
         nameMap[p.id] = p.display_name || "Player";
       });
 
-      const mapped = scores.map((s, idx) => ({
-        rank: idx + 1,
-        userId: s.user_id,
-        name: nameMap[s.user_id] || "Player",
-        runs: s.best_runs,
-        sr: s.best_sr,
-        isMe: Boolean(currentUser && s.user_id === currentUser.id),
-      }));
+      const mapped = mapRows(scores, nameMap);
       writeLbCache(modeKey, mapped);
       return mapped;
     },

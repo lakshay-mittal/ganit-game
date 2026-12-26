@@ -201,7 +201,6 @@
         decay: 0.008 + Math.random() * 0.009,
         drag: 0.975,
         gravity,
-        glow: 12,
       });
     }
     ensureLoop();

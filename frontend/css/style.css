@@ -910,34 +910,6 @@ code,
   margin-bottom: 14px;
 }
 
-.guide-item {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
-}
-
-.guide-item h4 {
-  color: var(--turf-dark);
-  font-size: clamp(0.88rem, 1.2vw, 0.98rem);
-  margin-bottom: 4px;
-}
-
-.guide-item p {
-  font-size: clamp(0.8rem, 1.1vw, 0.9rem);
-  color: var(--muted);
-  line-height: 1.45;
-}
-
-.guide-item code {
-  font-family: var(--font-mono);
-  color: var(--sky);
-  background: rgba(0, 180, 255, 0.14);
-  padding: 1px 5px;
-  border-radius: 4px;
-}
-
 /* Desktop / Wide Web Two-Column Broadcast Layout */
 @media (min-width: 900px) {
   body {
@@ -1803,7 +1775,7 @@ body.time-urgent::after {
   color: var(--danger);
 }
 
-/* --- Center Card Live Tactile Haptics & Classy Sheen --- */
+/* --- Center Card Live Tactile Haptics & Sheen --- */
 .start-screen h2 span {
   background-size: 200% auto;
   animation: textSheen 6s ease-in-out infinite;
@@ -1815,7 +1787,6 @@ body.time-urgent::after {
 }
 
 .mode-card {
-  position: relative;
   overflow: hidden;
   transform-style: preserve-3d;
   will-change: transform;
@@ -1829,7 +1800,7 @@ body.time-urgent::after {
   opacity: 0;
   background: radial-gradient(
     240px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(79, 70, 229, 0.12),
+    rgba(0, 180, 255, 0.12),
     transparent 65%
   );
   transition: opacity 0.25s ease;
@@ -1848,17 +1819,13 @@ body.time-urgent::after {
   transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mode-card.featured {
-  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.08);
-}
-
 .mode-card.featured .mode-badge {
   animation: badgeGlow 3.2s ease-in-out infinite;
 }
 
 @keyframes badgeGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35); }
-  50% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 229, 135, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(16, 229, 135, 0); }
 }
 
 /* --- Glass Skeleton Loading (60fps GPU Shimmer) --- */

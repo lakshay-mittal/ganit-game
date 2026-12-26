@@ -114,6 +114,24 @@ function showPhase(name) {
   phases[name].classList.remove("hidden");
 }
 
+function calcRates() {
+  if (state.ballsFaced <= 0) return { sr: 0, acc: 0 };
+  return {
+    sr: Math.round((state.runs / state.ballsFaced) * 100),
+    acc: Math.round((state.correctCount / state.ballsFaced) * 100),
+  };
+}
+
+function bindModalDismiss(modalId, ...closeIds) {
+  const modal = el(modalId);
+  if (!modal) return;
+  const hide = () => modal.classList.add("hidden");
+  closeIds.forEach((id) => el(id)?.addEventListener("click", hide));
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) hide();
+  });
+}
+
 // --- Match Lifecycle ---
 function startMatch(modeKey) {
   state.modeKey = modeKey;
@@ -156,7 +174,7 @@ function updateHUD() {
     el("need-display").textContent = `${mode.wickets - state.wickets} wkts left`;
   }
 
-  const sr = state.ballsFaced > 0 ? Math.round((state.runs / state.ballsFaced) * 100) : 0;
+  const { sr } = calcRates();
   el("sr-display").textContent = sr;
   el("streak-display").textContent = `${state.streak}${state.streak >= 3 ? "x" : ""}`;
 
@@ -355,8 +373,7 @@ function nextStep() {
 
 async function endMatch(won) {
   const mode = MODES[state.modeKey];
-  const sr = state.ballsFaced > 0 ? Math.round((state.runs / state.ballsFaced) * 100) : 0;
-  const acc = state.ballsFaced > 0 ? Math.round((state.correctCount / state.ballsFaced) * 100) : 0;
+  const { sr, acc } = calcRates();
 
   if (window.gplBackend) {
     await window.gplBackend.recordMatch({
@@ -409,7 +426,17 @@ document.querySelectorAll(".shot-btn").forEach((btn) => {
   });
 });
 
-el("submit-btn").addEventListener("click", submitAnswer);
+el("answer-form")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitAnswer();
+});
+el("answer-input")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.keyCode === 13) {
+    e.preventDefault();
+    e.stopPropagation();
+    submitAnswer();
+  }
+});
 el("next-ball-btn").addEventListener("click", nextStep);
 el("play-again-btn").addEventListener("click", () => startMatch(state.modeKey));
 el("change-mode-btn").addEventListener("click", () => goHome(false));
@@ -700,10 +727,7 @@ function stepTrick(delta) {
 
 el("how-to-btn")?.addEventListener("click", openTricksModal);
 el("home-mascot")?.addEventListener("click", openTricksModal);
-el("close-modal-btn")?.addEventListener("click", closeTricksModal);
-el("tricks-modal")?.addEventListener("click", (e) => {
-  if (e.target === el("tricks-modal")) closeTricksModal();
-});
+bindModalDismiss("tricks-modal", "close-modal-btn");
 el("trick-prev-btn")?.addEventListener("click", () => stepTrick(-1));
 el("trick-next-btn")?.addEventListener("click", () => stepTrick(1));
 
@@ -854,11 +878,7 @@ function showAuthError(msg) {
 
 el("auth-btn").addEventListener("click", openAuthModal);
 el("account-status-action").addEventListener("click", openAuthModal);
-el("close-auth-btn").addEventListener("click", closeAuthModal);
-el("continue-guest-btn").addEventListener("click", closeAuthModal);
-el("auth-modal").addEventListener("click", (e) => {
-  if (e.target === el("auth-modal")) closeAuthModal();
-});
+bindModalDismiss("auth-modal", "close-auth-btn", "continue-guest-btn");
 
 el("toggle-auth-mode-btn").addEventListener("click", () => {
   isSignUpMode = !isSignUpMode;
@@ -976,13 +996,7 @@ el("leaderboard-btn").addEventListener("click", () => {
   loadLeaderboard(activeTab ? activeTab.dataset.mode : "t5");
 });
 
-el("close-leaderboard-btn").addEventListener("click", () => {
-  el("leaderboard-modal").classList.add("hidden");
-});
-
-el("leaderboard-modal").addEventListener("click", (e) => {
-  if (e.target === el("leaderboard-modal")) el("leaderboard-modal").classList.add("hidden");
-});
+bindModalDismiss("leaderboard-modal", "close-leaderboard-btn");
 
 document.querySelectorAll(".lb-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
