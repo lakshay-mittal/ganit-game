@@ -360,10 +360,19 @@ code,
   line-height: 1.4;
 }
 
-.best-scores {
-  margin-top: clamp(16px, 2.2vw, 24px);
-  font-size: clamp(0.8rem, 1.1vw, 0.9rem);
-  color: var(--muted);
+.mode-best {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(16, 229, 135, 0.14);
+  border: 1px solid rgba(16, 229, 135, 0.32);
+  color: #10e587;
 }
 
 /* Active Match Screen */

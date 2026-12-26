@@ -104,13 +104,17 @@ const phases = {
 // --- Storage ---
 async function renderBestScores() {
   const best = window.gplBackend ? await window.gplBackend.loadBestScores() : {};
-  const parts = [];
-  if (best.superover) parts.push(`Super Over Best: ${best.superover}`);
-  if (best.t5) parts.push(`T5 Best: ${best.t5}`);
-  if (best.endless) parts.push(`Net Practice Best: ${best.endless}`);
-  el("best-scores-bar").textContent = parts.length
-    ? parts.join("  •  ")
-    : "Set your first high score!";
+  ["superover", "t5", "endless"].forEach((modeKey) => {
+    const badge = el(`best-${modeKey}`);
+    if (!badge) return;
+    const score = Number(best[modeKey]);
+    if (score > 0) {
+      badge.textContent = `BEST • ${score} RUNS`;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  });
 }
 
 // --- Screen & Phase Helpers ---
