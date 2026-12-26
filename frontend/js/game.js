@@ -910,22 +910,26 @@ async function loadLeaderboard(modeKey) {
   }
 
   body.innerHTML = `<div class="lb-empty">Loading scores...</div>`;
-  const rows = await window.gplBackend.getLeaderboard(modeKey);
-  if (!rows.length) {
-    body.innerHTML = `<div class="lb-empty">No scores recorded for this mode yet. Be the first!</div>`;
-    return;
-  }
+  try {
+    const rows = await window.gplBackend.getLeaderboard(modeKey);
+    if (!rows.length) {
+      body.innerHTML = `<div class="lb-empty">No scores recorded for this mode yet. Be the first!</div>`;
+      return;
+    }
 
-  body.innerHTML = rows
-    .map(
-      (r) => `
-      <div class="lb-row ${r.isMe ? "me" : ""}">
-        <span class="lb-rank">#${r.rank}</span>
-        <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
-        <span class="lb-score">${r.runs} runs</span>
-      </div>`
-    )
-    .join("");
+    body.innerHTML = rows
+      .map(
+        (r) => `
+        <div class="lb-row ${r.isMe ? "me" : ""}">
+          <span class="lb-rank">#${r.rank}</span>
+          <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
+          <span class="lb-score">${r.runs} runs</span>
+        </div>`
+      )
+      .join("");
+  } catch (err) {
+    body.innerHTML = `<div class="lb-empty">Could not load leaderboard: ${err.message}</div>`;
+  }
 }
 
 el("leaderboard-btn").addEventListener("click", () => {

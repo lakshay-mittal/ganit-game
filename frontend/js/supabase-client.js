@@ -208,13 +208,19 @@
         .order("best_sr", { ascending: false })
         .limit(10);
 
-      if (error || !scores || !scores.length) return [];
+      if (error) {
+        console.error("Leaderboard scores error:", error);
+        throw new Error(error.message || "Failed to load scores");
+      }
+      if (!scores || !scores.length) return [];
 
       const userIds = scores.map((s) => s.user_id);
-      const { data: profiles } = await client
+      const { data: profiles, error: profErr } = await client
         .from("profiles")
         .select("id, display_name")
         .in("id", userIds);
+
+      if (profErr) console.warn("Leaderboard profiles warning:", profErr);
 
       const nameMap = {};
       (profiles || []).forEach((p) => {
