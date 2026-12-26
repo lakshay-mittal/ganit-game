@@ -1,0 +1,8 @@
+{
+  "name": "ganit-premier-league",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "npm test"
+  }
+}

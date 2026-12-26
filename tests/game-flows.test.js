@@ -1,0 +1,178 @@
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const ROOT = path.join(__dirname, "..");
+
+function read(rel) {
+  return fs.readFileSync(path.join(ROOT, rel), "utf8");
+}
+
+describe("HTML, Security & Schema Contracts", () => {
+  it("contains all critical DOM IDs in frontend/index.html", () => {
+    const html = read("frontend/index.html");
+    const requiredIds = [
+      "start-screen",
+      "game-screen",
+      "summary-screen",
+      "free-hit-popup",
+      "user-menu",
+      "menu-profile-btn",
+      "menu-logout-btn",
+      "profile-form",
+      "profile-country-code",
+      "profile-phone-input",
+      "profile-save-status",
+      "summary-stickman",
+      "summary-verdict",
+      "exit-modal",
+      "confirm-exit-btn",
+      "leaderboard-modal",
+      "leaderboard-body",
+    ];
+    for (const id of requiredIds) {
+      assert.ok(html.includes(`id="${id}"`), `Missing DOM id="${id}" in index.html`);
+    }
+    assert.ok(html.includes('value="IN" data-dial="+91" selected'), "India (+91) must be default country code");
+  });
+
+  it("enforces security headers and blocks /backend/supabase/ in vercel.json", () => {
+    const cfg = JSON.parse(read("vercel.json"));
+    const globalHeaders = cfg.headers.find((h) => h.source === "/(.*)");
+    assert.ok(globalHeaders, "Missing global security headers block");
+    const keys = new Set(globalHeaders.headers.map((h) => h.key));
+    for (const k of [
+      "X-Content-Type-Options",
+      "X-Frame-Options",
+      "Referrer-Policy",
+      "Permissions-Policy",
+      "Strict-Transport-Security",
+      "Content-Security-Policy",
+    ]) {
+      assert.ok(keys.has(k), `Missing security header ${k}`);
+    }
+    assert.ok(
+      cfg.rewrites.some((r) => r.source.includes("/backend/supabase/")),
+      "Missing rewrite blocking /backend/supabase/"
+    );
+  });
+
+  it("locks profiles RLS to owner and exposes avatar_url on leaderboard in schema.sql", () => {
+    const sql = read("backend/supabase/schema.sql");
+    assert.ok(sql.includes('create policy "Users can view their own profile"'));
+    assert.ok(sql.includes("revoke select on public.profiles from anon;"));
+    assert.ok(sql.includes("avatar_url text"));
+    assert.ok(sql.includes("add column if not exists phone text"));
+  });
+});
+
+describe("Frontend Security, Resilience & Flow Helpers", () => {
+  const gameCode = read("frontend/js/game.js");
+
+  function loadHelpers() {
+    const snippets = [
+      gameCode.match(/function escapeHtml[\s\S]*?\n\}/)[0],
+      gameCode.match(/function safeAvatarUrl[\s\S]*?\n\}/)[0],
+      gameCode.match(/function parseAndValidatePhone[\s\S]*?\n\}/)[0],
+      gameCode.match(/function leaderboardRowsKey[\s\S]*?\n\}/)[0],
+    ].join("\n");
+    const sandbox = { window: {}, URL };
+    vm.runInNewContext(snippets, sandbox);
+    return sandbox;
+  }
+
+  const h = loadHelpers();
+
+  it("escapes XSS payloads and handles null/undefined/numeric inputs in escapeHtml", () => {
+    assert.equal(h.escapeHtml(null), "");
+    assert.equal(h.escapeHtml(undefined), "");
+    assert.equal(h.escapeHtml(0), "0");
+    const out = h.escapeHtml('<img src=x onerror="alert(\'xss\')">&');
+    assert.ok(!out.includes("<") && !out.includes(">") && !out.includes('"') && !out.includes("'"));
+  });
+
+  it("validates avatar URLs strictly (blocks SVG data URLs, javascript:, vbscript:, http:)", () => {
+    assert.equal(h.safeAvatarUrl("javascript:alert(1)"), "");
+    assert.equal(h.safeAvatarUrl("vbscript:msgbox(1)"), "");
+    assert.equal(h.safeAvatarUrl("//evil.com/avatar.png"), "");
+    assert.equal(h.safeAvatarUrl("http://insecure.example.com/a.png"), "");
+    assert.equal(h.safeAvatarUrl("data:image/svg+xml;base64,PHN2Zz4="), "");
+    assert.equal(h.safeAvatarUrl("data:text/html;base64,PHNjcmlwdD4="), "");
+    assert.equal(
+      h.safeAvatarUrl("  https://lh3.googleusercontent.com/a.png  "),
+      "https://lh3.googleusercontent.com/a.png"
+    );
+    assert.ok(h.safeAvatarUrl("data:image/jpeg;base64,/9j/4AAQ").startsWith("data:image/jpeg;base64,"));
+  });
+
+  it("validates mandatory Indian and international phone numbers including edge inputs", () => {
+    for (const bad of ["", "   ", "abcde12345", "' OR 1=1 --", "<script>", "1234567890", "987654321", "98765432101"]) {
+      assert.equal(h.parseAndValidatePhone(bad, "IN", "+91").valid, false, `Should reject "${bad}"`);
+    }
+    for (const goodIn of ["98765 43210", "(98765)-43210", "+91 98765 43210"]) {
+      const res = h.parseAndValidatePhone(goodIn, "IN", "+91");
+      assert.equal(res.valid, true, `Should accept "${goodIn}"`);
+      assert.equal(res.e164, "+919876543210");
+    }
+    const intl = h.parseAndValidatePhone("(415) 555-2671", "US", "+1");
+    assert.equal(intl.valid, true);
+    assert.equal(intl.e164, "+14155552671");
+    assert.equal(h.parseAndValidatePhone("12345", "US", "+1").valid, false);
+  });
+
+  it("detects identical vs changed leaderboard rows accurately", () => {
+    const rows = [{ rank: 1, userId: "u1", name: "Aarav", avatarUrl: "https://a.com/1.jpg", runs: 34, isMe: false }];
+    assert.equal(h.leaderboardRowsKey(rows), h.leaderboardRowsKey([...rows]));
+    const updated = [{ ...rows[0], avatarUrl: "https://a.com/2.jpg" }];
+    assert.notEqual(h.leaderboardRowsKey(rows), h.leaderboardRowsKey(updated));
+  });
+
+  it("skips exit confirmation before first ball or after match end, and switches screen before history.back", () => {
+    assert.ok(gameCode.includes('const notStartedYet = state.ballsFaced === 0 && state.phase === "shot"'));
+    assert.ok(gameCode.includes('const matchEndedOnResult = state.phase === "result" && getMatchOutcome().isOver'));
+    const goHomeFn = gameCode.match(/function performGoHome[\s\S]*?\n\}/)[0];
+    assert.ok(
+      goHomeFn.indexOf('showScreen("start")') < goHomeFn.indexOf("history.back()"),
+      "performGoHome must show start screen before calling history.back()"
+    );
+  });
+
+  it("initializes audio.js and supabase-client.js cleanly without browser globals", () => {
+    const audioCode = read("frontend/js/audio.js");
+    const audioSandbox = {
+      window: { addEventListener() {}, removeEventListener() {} },
+      document: { addEventListener() {}, visibilityState: "visible" },
+      localStorage: { getItem: () => null, setItem() {} },
+      setInterval: () => 1,
+      clearInterval() {},
+      Math,
+    };
+    audioSandbox.window.window = audioSandbox.window;
+    vm.runInNewContext(audioCode, audioSandbox);
+    assert.ok(audioSandbox.window.soundFX);
+    // Should not throw when AudioContext is unavailable
+    audioSandbox.window.soundFX.batHit();
+    audioSandbox.window.soundFX.six();
+    audioSandbox.window.soundFX.stopMusic();
+
+    const sbCode = read("frontend/js/supabase-client.js");
+    const sbSandbox = {
+      window: {},
+      localStorage: { getItem: () => null, setItem() {} },
+      sessionStorage: { getItem: () => null, setItem() {} },
+      Date,
+      Math,
+      JSON,
+      Map,
+      Promise,
+      Set,
+      console,
+    };
+    sbSandbox.window = sbSandbox;
+    vm.runInNewContext(sbCode, sbSandbox);
+    assert.equal(sbSandbox.gplBackend.isConfigured(), false);
+    assert.throws(() => sbSandbox.gplBackend.updateProfile({ displayName: "Test", phone: "+919876543210" }), /Not signed in/);
+  });
+});

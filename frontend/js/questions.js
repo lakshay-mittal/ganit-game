@@ -533,11 +533,14 @@ const tier3ByLevel = {
       const roots = [62, 64, 67, 68, 72, 73, 74, 76, 78, 82, 84, 86, 88];
       const k = pick(roots);
       const cube = k * k * k;
+      const last = cube % 10;
+      const mapUnit = { 1: 1, 8: 2, 7: 3, 4: 4, 5: 5, 6: 6, 3: 7, 2: 8, 9: 9 };
+      const tens = Math.floor(k / 10);
       return {
         category: "SHAKUNTALA DEVI ∛",
         prompt: `∛${cube.toLocaleString("en-IN")}`,
         answer: k,
-        hint: `Ends in ${cube % 10}; lead ${Math.floor(cube / 1000)} → ${k}`,
+        hint: `Ends in ${last} → unit digit is ${mapUnit[last]} | Drop last 3 digits → ${Math.floor(cube / 1000)} is between ${tens}³(${tens ** 3}) & ${tens + 1}³(${(tens + 1) ** 3}) → tens ${tens} | Combine → ${k}`,
       };
     },
   ],
