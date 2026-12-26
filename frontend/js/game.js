@@ -1482,6 +1482,8 @@ function openAuthModal() {
   el("profile-save-status")?.classList.add("hidden");
   if (user && window.gplBackend?.getCachedProfile) {
     populateProfileForm(window.gplBackend.getCachedProfile());
+  } else {
+    initGoogleGIS();
   }
   el("auth-modal").classList.remove("hidden");
   if (user && window.gplBackend?.getProfile) {
@@ -1544,6 +1546,61 @@ el("toggle-auth-mode-btn").addEventListener("click", () => {
     ? "Already have an account? Sign in"
     : "New here? Create an account";
   el("auth-error").classList.add("hidden");
+});
+
+let gisInitialized = false;
+let gisNonce = "";
+
+async function buildGisNonce() {
+  const arr = new Uint8Array(16);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+  }
+  const raw = Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+  if (!window.crypto?.subtle) return { raw: "", hashed: "" };
+  const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  const hashed = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+  return { raw, hashed };
+}
+
+async function initGoogleGIS() {
+  const clientId = window.GPL_CONFIG?.GOOGLE_CLIENT_ID;
+  const slot = el("google-gis-slot");
+  const fallbackBtn = el("google-signin-btn");
+  if (!clientId || !slot || !window.google?.accounts?.id || gisInitialized) return;
+
+  gisInitialized = true;
+  const { raw, hashed } = await buildGisNonce();
+  gisNonce = raw;
+
+  window.google.accounts.id.initialize({
+    client_id: clientId,
+    ...(hashed ? { nonce: hashed } : {}),
+    callback: async (response) => {
+      try {
+        await window.gplBackend.signInWithGoogleIdToken(response.credential, gisNonce);
+        closeAuthModal();
+      } catch (err) {
+        showAuthError(err?.message || "Google sign-in failed.");
+      }
+    },
+  });
+
+  slot.innerHTML = "";
+  window.google.accounts.id.renderButton(slot, {
+    type: "standard",
+    theme: "outline",
+    size: "large",
+    text: "continue_with",
+    shape: "rectangular",
+    width: Math.min(340, Math.max(240, window.innerWidth - 88)),
+  });
+  slot.classList.remove("hidden");
+  fallbackBtn?.classList.add("hidden");
+}
+
+window.addEventListener("load", () => {
+  initGoogleGIS();
 });
 
 el("google-signin-btn").addEventListener("click", async () => {

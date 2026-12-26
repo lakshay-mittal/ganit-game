@@ -1202,6 +1202,12 @@ code,
   margin-bottom: 16px;
 }
 
+.google-gis-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
 .google-btn {
   width: 100%;
   display: flex;

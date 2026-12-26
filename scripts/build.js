@@ -19,10 +19,12 @@ function shortHash(content) {
 function resolveConfigJs() {
   const envUrl = process.env.SUPABASE_URL;
   const envKey = process.env.SUPABASE_ANON_KEY;
+  const envGoogleId = process.env.GOOGLE_CLIENT_ID || "";
   if (envUrl && envKey) {
     return `window.GPL_CONFIG = ${JSON.stringify({
       SUPABASE_URL: envUrl,
       SUPABASE_ANON_KEY: envKey,
+      GOOGLE_CLIENT_ID: envGoogleId,
     })};\n`;
   }
   const localPath = path.join(ROOT, "backend", "config", "config.js");

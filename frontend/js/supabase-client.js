@@ -239,6 +239,17 @@
       if (error) throw error;
     },
 
+    async signInWithGoogleIdToken(token, nonce) {
+      if (!client) throw new Error("Supabase is not configured yet.");
+      const { data, error } = await client.auth.signInWithIdToken({
+        provider: "google",
+        token,
+        ...(nonce ? { nonce } : {}),
+      });
+      if (error) throw error;
+      return data.user;
+    },
+
     async signInWithEmail(email, password) {
       if (!client) throw new Error("Supabase is not configured yet.");
       const { data, error } = await client.auth.signInWithPassword({ email, password });
