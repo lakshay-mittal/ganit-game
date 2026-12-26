@@ -1588,9 +1588,60 @@ body.time-urgent::after {
   border-radius: 16px;
 }
 
+/* --- Smooth GPU Screen, Phase & Modal Origin Animations --- */
+.screen-enter {
+  animation: gpuFadeSlide 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.phase-enter {
+  animation: gpuFadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gpuFadeSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.modal-card.pop-from-origin {
+  animation: modalFromOrigin 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalFromOrigin {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--ox, 0px), var(--oy, -24px), 0) scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.lb-row.stagger-in {
+  animation: rowStaggerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-i, 0) * 65ms);
+}
+
+@keyframes rowStaggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .trick-track {
   display: flex;
-  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -1605,9 +1656,8 @@ body.time-urgent::after {
   border: none;
   border-radius: 16px;
   padding: clamp(14px, 2vw, 22px);
-  opacity: 0.45;
-  transform: scale(0.96);
-  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  opacity: 0.55;
+  transition: opacity 0.38s ease;
 }
 
 .trick-slide-card.active {
@@ -1937,27 +1987,30 @@ body.time-urgent::after {
 
 .tour-spotlight {
   position: fixed;
+  top: 0;
+  left: 0;
   border-radius: 14px;
   pointer-events: none;
+  will-change: transform, width, height;
   box-shadow: 0 0 0 9999px rgba(5, 8, 13, 0.74), 0 0 0 2.5px var(--turf);
   transition:
-    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tour-tooltip {
   position: fixed;
+  top: 0;
+  left: 0;
   width: min(340px, calc(100vw - 24px));
   background: var(--bg-card);
   border: 1px solid rgba(16, 229, 135, 0.38);
   border-radius: 16px;
   padding: 16px 18px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-  transition:
-    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tour-top-row {

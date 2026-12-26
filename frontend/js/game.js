@@ -84,8 +84,13 @@ async function renderBestScores() {
 
 // --- Screen & Phase Helpers ---
 function showScreen(name) {
-  Object.values(screens).forEach((s) => s.classList.add("hidden"));
+  Object.values(screens).forEach((s) => {
+    s.classList.add("hidden");
+    s.classList.remove("screen-enter");
+  });
   screens[name].classList.remove("hidden");
+  void screens[name].offsetWidth;
+  screens[name].classList.add("screen-enter");
 
   const inGame = name === "game";
   el("home-btn").classList.toggle("hidden", !inGame);
@@ -145,8 +150,13 @@ function cancelExitModal() {
 
 function showPhase(name) {
   state.phase = name;
-  Object.values(phases).forEach((p) => p.classList.add("hidden"));
+  Object.values(phases).forEach((p) => {
+    p.classList.add("hidden");
+    p.classList.remove("phase-enter");
+  });
   phases[name].classList.remove("hidden");
+  void phases[name].offsetWidth;
+  phases[name].classList.add("phase-enter");
   el("how-to-btn")?.classList.toggle("hidden", name === "question");
 }
 
@@ -767,7 +777,7 @@ function updateTrickDeck() {
 
   if (track) {
     track.classList.remove("dragging");
-    track.style.transform = `translateX(-${trickIndex * 100}%)`;
+    track.style.transform = `translate3d(-${trickIndex * 100}%, 0, 0)`;
     track.querySelectorAll(".trick-slide-card").forEach((c, idx) => {
       c.classList.toggle("active", idx === trickIndex);
     });
@@ -1021,8 +1031,8 @@ function renderLeaderboardRows(rows) {
   }
   body.innerHTML = rows
     .map(
-      (r) => `
-      <div class="lb-row ${r.isMe ? "me" : ""}">
+      (r, idx) => `
+      <div class="lb-row stagger-in ${r.isMe ? "me" : ""}" style="--row-i: ${idx};">
         <span class="lb-rank">#${r.rank}</span>
         <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
         <span class="lb-score">${r.runs} runs</span>
@@ -1074,8 +1084,20 @@ async function loadLeaderboard(modeKey) {
   }
 }
 
-el("leaderboard-btn").addEventListener("click", () => {
-  el("leaderboard-modal").classList.remove("hidden");
+el("leaderboard-btn").addEventListener("click", (e) => {
+  const modal = el("leaderboard-modal");
+  const card = modal?.querySelector(".modal-card");
+  if (card && e.currentTarget) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const ox = Math.round(r.left + r.width / 2 - window.innerWidth / 2);
+    const oy = Math.round(r.top + r.height / 2 - window.innerHeight / 2);
+    card.style.setProperty("--ox", `${ox}px`);
+    card.style.setProperty("--oy", `${oy}px`);
+    card.classList.remove("pop-from-origin");
+    void card.offsetWidth;
+    card.classList.add("pop-from-origin");
+  }
+  modal.classList.remove("hidden");
   const activeTab = document.querySelector(".lb-tab.active");
   loadLeaderboard(activeTab ? activeTab.dataset.mode : "t5");
 });
@@ -1133,8 +1155,9 @@ function positionPlatformTour() {
 
   const rect = target.getBoundingClientRect();
   const pad = 6;
-  spotlight.style.top = `${Math.max(4, rect.top - pad)}px`;
-  spotlight.style.left = `${Math.max(4, rect.left - pad)}px`;
+  const sx = Math.max(4, rect.left - pad);
+  const sy = Math.max(4, rect.top - pad);
+  spotlight.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
   spotlight.style.width = `${rect.width + pad * 2}px`;
   spotlight.style.height = `${rect.height + pad * 2}px`;
 
@@ -1156,8 +1179,7 @@ function positionPlatformTour() {
       ? rect.bottom + 14
       : Math.max(12, rect.top - tipH - 14);
 
-  tooltip.style.left = `${left}px`;
-  tooltip.style.top = `${top}px`;
+  tooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
 }
 
 function finishPlatformTour() {
