@@ -1,368 +1,549 @@
-// Procedural + Non-Standard Desi Mental Math Question Engine
-// Tier 1 (1-2 Runs): Fast warm-up
-// Tier 2 (4 Runs): Medium mental math with clean shortcuts
-// Tier 3 (6 Runs): Challenging multi-step / Vedic math, always with an instructive shortcut
-// All answers are exact integers so typing is fast and unambiguous.
+// Adaptive Desi Mental Math Engine (Level 1: Rookie -> Level 2: Pro -> Level 3: Master)
+// Balanced progression across Tiers 1 (1-2 Runs), 2 (4 Runs), and 3 (6 Runs).
+// All answers are exact integers.
 
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = (arr) => arr[randInt(0, arr.length - 1)];
 
+const SKILL_KEY = "gpl_skill_v1";
 const recentPrompts = new Set();
 let lastCategory = "";
+let consecutiveMisses = 0;
 
-// --- TIER 1: 1–2 RUNS (Warm-up Speed Math) ---
-const tier1Generators = [
-  () => {
-    const a = randInt(2, 9);
-    const b = randInt(1, 9);
-    const n = a * 10 + b;
-    const ans = n * 11;
-    const sum = a + b;
-    const hint =
-      sum < 10
-        ? `Put ${a}+${b}=${sum} between ${a} and ${b} → ${ans}`
-        : `${a}+${b}=${sum} (carry 1 to ${a}) → ${ans}`;
-    const prompt = pick([
-      `${n} × 11`,
-      `11 boxes with ${n} laddoos each = ?`,
-      `Solve fast: ${n} × 10 + ${n}`,
-    ]);
-    return { category: "VEDIC ×11", prompt, answer: ans, hint };
-  },
+function readSkillLevel() {
+  try {
+    const lvl = Number(localStorage.getItem(SKILL_KEY) || "1");
+    return lvl >= 1 && lvl <= 3 ? lvl : 1;
+  } catch {
+    return 1;
+  }
+}
 
-  () => {
-    const t = randInt(2, 9);
-    const n = t * 10 + 5;
-    const sq = n * n;
-    return Math.random() < 0.35
-      ? {
-          category: "REVERSE SQUARE",
-          prompt: `?² = ${sq} (positive ?)`,
-          answer: n,
-          hint: `Ends in 25 → unit 5. ${t * (t + 1)} = ${t}×${t + 1} → ${n}`,
-        }
-      : {
-          category: "VEDIC SQUARE",
-          prompt: `${n}²`,
-          answer: sq,
-          hint: `${t} × (${t}+1) = ${t * (t + 1)}, append 25 → ${sq}`,
-        };
-  },
+function writeSkillLevel(lvl) {
+  try {
+    localStorage.setItem(SKILL_KEY, String(lvl));
+  } catch {}
+}
 
-  () => {
-    const k = randInt(4, 24);
-    const n = k * 4;
-    const ans = n * 25;
-    return {
-      category: "SPEED ×25",
-      prompt: pick([`${n} × 25`, `? ÷ 25 = ${n}`]),
-      answer: ans,
-      hint: `Divide by 4 & ×100: (${n} ÷ 4) × 100 = ${k * 100}`,
-    };
-  },
+let skillLevel = readSkillLevel();
 
-  () => {
-    const chai = randInt(3, 9);
-    const samosa = randInt(2, 7);
-    const total = chai * 12 + samosa * 15;
-    return {
-      category: "TAPRI BILL",
-      prompt: `${chai} Chai (₹12) + ${samosa} Samosas (₹15) = ₹?`,
-      answer: total,
-      hint: `${chai}×12 (${chai * 12}) + ${samosa}×15 (${samosa * 15}) = ₹${total}`,
-    };
-  },
+window.getPlayerLevel = () => skillLevel;
 
-  () => {
-    const a = pick([12, 14, 15, 16, 18, 24, 25]);
-    const b = randInt(4, 15);
-    return {
-      category: "MISSING FACTOR",
-      prompt: `${a} × ? = ${a * b}`,
-      answer: b,
-      hint: `${a * b} ÷ ${a} = ${b}`,
-    };
-  },
+window.updateSkillOnBall = (isCorrect, streak) => {
+  let changed = 0;
+  if (isCorrect) {
+    consecutiveMisses = 0;
+    if (skillLevel === 1 && streak >= 3) {
+      skillLevel = 2;
+      changed = 1;
+    } else if (skillLevel === 2 && streak >= 6) {
+      skillLevel = 3;
+      changed = 1;
+    }
+  } else {
+    consecutiveMisses += 1;
+    if (consecutiveMisses >= 2 && skillLevel > 1) {
+      skillLevel -= 1;
+      consecutiveMisses = 0;
+      changed = -1;
+    }
+  }
+  if (changed !== 0) writeSkillLevel(skillLevel);
+  return changed; // +1 = leveled up, -1 = eased down, 0 = unchanged
+};
 
-  () => {
-    const pct = pick([10, 15, 20, 25, 30, 40]);
-    const base = pick([200, 400, 500, 600, 800, 1200, 1600]);
-    const ans = (pct * base) / 100;
-    return Math.random() < 0.35
-      ? {
-          category: "UPI CASHBACK",
-          prompt: `${pct}% cashback on ₹? gives ₹${ans}`,
-          answer: base,
-          hint: `${pct}% = ₹${ans} → 100% = ₹${base}`,
-        }
-      : {
-          category: "DESI PERCENT",
-          prompt: `${pct}% of ₹${base}`,
-          answer: ans,
-          hint: `10% is ₹${base / 10}. Scale from there → ₹${ans}`,
-        };
-  },
+// --- TIER 1: 1–2 RUNS (Quick Warm-up) ---
+const tier1ByLevel = {
+  1: [
+    () => {
+      const a = randInt(2, 5);
+      const b = randInt(1, 9 - a); // No carry at Level 1
+      const n = a * 10 + b;
+      return {
+        category: "VEDIC ×11",
+        prompt: `${n} × 11`,
+        answer: n * 11,
+        hint: `Put ${a}+${b}=${a + b} between ${a} and ${b} → ${n * 11}`,
+      };
+    },
+    () => {
+      const t = randInt(2, 6);
+      const n = t * 10 + 5;
+      return {
+        category: "VEDIC SQUARE",
+        prompt: `${n}²`,
+        answer: n * n,
+        hint: `${t} × (${t}+1) = ${t * (t + 1)}, append 25 → ${n * n}`,
+      };
+    },
+    () => {
+      const k = randInt(3, 12);
+      const n = k * 4;
+      return {
+        category: "SPEED ×25",
+        prompt: `${n} × 25`,
+        answer: n * 25,
+        hint: `Divide by 4 & ×100: (${n} ÷ 4) × 100 = ${k * 100}`,
+      };
+    },
+    () => {
+      const chai = randInt(2, 6);
+      const samosa = randInt(2, 5);
+      const total = chai * 12 + samosa * 15;
+      return {
+        category: "TAPRI BILL",
+        prompt: `${chai} Chai (₹12) + ${samosa} Samosas (₹15) = ₹?`,
+        answer: total,
+        hint: `${chai}×12 (${chai * 12}) + ${samosa}×15 (${samosa * 15}) = ₹${total}`,
+      };
+    },
+    () => {
+      const pct = pick([10, 20, 25, 50]);
+      const base = pick([200, 400, 600, 800, 1200]);
+      const ans = (pct * base) / 100;
+      return {
+        category: "DESI PERCENT",
+        prompt: `${pct}% of ₹${base}`,
+        answer: ans,
+        hint: `10% is ₹${base / 10}. Scale from there → ₹${ans}`,
+      };
+    },
+  ],
+  2: [
+    () => {
+      const a = randInt(4, 9);
+      const b = randInt(10 - a, 9); // With carry at Level 2+
+      const n = a * 10 + b;
+      return {
+        category: "VEDIC ×11",
+        prompt: `${n} × 11`,
+        answer: n * 11,
+        hint: `${a}+${b}=${a + b} (carry 1 left to ${a}) → ${n * 11}`,
+      };
+    },
+    () => {
+      const t = randInt(4, 9);
+      const n = t * 10 + 5;
+      const sq = n * n;
+      return {
+        category: "REVERSE SQUARE",
+        prompt: `?² = ${sq} (positive ?)`,
+        answer: n,
+        hint: `Ends in 25 → unit 5. ${t * (t + 1)} = ${t}×${t + 1} → ${n}`,
+      };
+    },
+    () => {
+      const a = pick([12, 14, 15, 16, 18, 24]);
+      const b = randInt(5, 14);
+      return {
+        category: "MISSING FACTOR",
+        prompt: `${a} × ? = ${a * b}`,
+        answer: b,
+        hint: `${a * b} ÷ ${a} = ${b}`,
+      };
+    },
+    () => {
+      const pct = pick([15, 20, 25, 30]);
+      const base = pick([400, 500, 600, 800, 1200]);
+      const ans = (pct * base) / 100;
+      return {
+        category: "UPI CASHBACK",
+        prompt: `${pct}% cashback on ₹? gives ₹${ans}`,
+        answer: base,
+        hint: `${pct}% = ₹${ans} → 100% = ₹${base}`,
+      };
+    },
+    () => {
+      const start = randInt(9, 29);
+      const step = randInt(7, 17);
+      const seq = [start, start + step, start + 2 * step, start + 3 * step];
+      const ans = start + 4 * step;
+      return {
+        category: "PATTERN PULSE",
+        prompt: `Next: ${seq.join(", ")}, ?`,
+        answer: ans,
+        hint: `Constant jump of +${step} → ${seq[3]} + ${step} = ${ans}`,
+      };
+    },
+  ],
+};
+tier1ByLevel[3] = tier1ByLevel[2];
 
-  () => {
-    const start = randInt(7, 29);
-    const step = randInt(6, 17);
-    const seq = [start, start + step, start + 2 * step, start + 3 * step];
-    const ans = start + 4 * step;
-    return {
-      category: "PATTERN PULSE",
-      prompt: `Next: ${seq.join(", ")}, ?`,
-      answer: ans,
-      hint: `Constant jump of +${step} → ${seq[3]} + ${step} = ${ans}`,
-    };
-  },
-];
-
-// --- TIER 2: 4 RUNS (Medium Mental Math) ---
-const tier2Generators = [
-  // Vedic Nikhilam (Wider deficits from 100)
-  () => {
-    const d1 = randInt(6, 16);
-    let d2 = randInt(4, 14);
-    if (d1 === d2) d2 = d1 + 1;
-    const a = 100 - d1;
-    const b = 100 - d2;
-    const prod = d1 * d2;
-    const left = a - d2 + Math.floor(prod / 100);
-    const right = String(prod % 100).padStart(2, "0");
-    return {
-      category: "VEDIC NIKHILAM",
-      prompt: `${a} × ${b}`,
-      answer: a * b,
-      hint: `Deficits -${d1}, -${d2}. Left: ${a}-${d2}=${a - d2}, Right: ${d1}×${d2}=${prod} (carry ${Math.floor(prod / 100)}) → ${left}${right}`,
-    };
-  },
-
-  // Difference of squares (wider range)
-  () => {
-    const m = pick([40, 50, 60, 70, 80, 90, 110, 120]);
-    const d = randInt(3, 9);
-    const a = m - d;
-    const b = m + d;
-    return {
-      category: "(a−b)(a+b) TRICK",
-      prompt: `${a} × ${b}`,
-      answer: a * b,
-      hint: `Both are ${d} away from ${m}: ${m}² − ${d}² = ${m * m} − ${d * d} = ${a * b}`,
-    };
-  },
-
-  // Speed ×125 or ×15
-  () => {
-    if (Math.random() < 0.5) {
+// --- TIER 2: 4 RUNS (Balanced Medium Mental Math) ---
+const tier2ByLevel = {
+  1: [
+    () => {
+      const d1 = randInt(2, 9);
+      let d2 = randInt(2, 9);
+      if (d1 === d2) d2 = d1 + 1;
+      const a = 100 - d1;
+      const b = 100 - d2;
+      return {
+        category: "VEDIC NIKHILAM",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `Deficits -${d1}, -${d2}. Left: ${a}-${d2}=${a - d2}, Right: ${d1}×${d2}=${String(d1 * d2).padStart(2, "0")} → ${a * b}`,
+      };
+    },
+    () => {
+      const m = pick([30, 40, 50, 60, 70, 80]);
+      const d = randInt(2, 5);
+      const a = m - d;
+      const b = m + d;
+      return {
+        category: "(a−b)(a+b) TRICK",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `Both are ${d} away from ${m}: ${m}² − ${d}² = ${m * m} − ${d * d} = ${a * b}`,
+      };
+    },
+    () => {
+      const price = pick([500, 1000, 1500, 2000, 3000]);
+      const gst = (price * 18) / 100;
+      return {
+        category: "18% GST BILL",
+        prompt: `Bill ₹${price} + 18% GST = ₹?`,
+        answer: price + gst,
+        hint: `10% (${price * 0.1}) + 8% (${price * 0.08}) = ₹${gst} → ₹${price + gst}`,
+      };
+    },
+    () => {
+      const divisor = pick([4, 5, 6, 8, 10]);
+      const ans = randInt(5, 16);
+      const totalLakhs = divisor * ans;
+      const crores = (totalLakhs / 100).toFixed(2).replace(/\.?0+$/, "");
+      return {
+        category: "CRORE TO LAKH",
+        prompt: `₹${crores} Crore ÷ ${divisor} = ? Lakhs`,
+        answer: ans,
+        hint: `₹${crores} Cr = ${totalLakhs} Lakhs. ${totalLakhs} ÷ ${divisor} = ${ans} Lakhs`,
+      };
+    },
+    () => {
+      const n = randInt(18, 76);
+      return {
+        category: "VEDIC ×99",
+        prompt: `${n} × 99`,
+        answer: n * 99,
+        hint: `${n} × 100 − ${n} = ${n * 100} − ${n} = ${n * 99}`,
+      };
+    },
+    () => {
+      const overs = pick([4, 5, 6, 8]);
+      const rrr = randInt(8, 15);
+      const target = overs * rrr;
+      return {
+        category: "CRICKET CHASE",
+        prompt: `Need ${target} runs in ${overs} overs. Req. Run Rate?`,
+        answer: rrr,
+        hint: `${target} ÷ ${overs} overs = ${rrr} runs/over`,
+      };
+    },
+  ],
+  2: [
+    () => {
+      const d1 = randInt(6, 14);
+      let d2 = randInt(4, 12);
+      if (d1 === d2) d2 = d1 + 1;
+      const a = 100 - d1;
+      const b = 100 - d2;
+      const prod = d1 * d2;
+      return {
+        category: "VEDIC NIKHILAM",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `Deficits -${d1}, -${d2}. Left: ${a}-${d2}=${a - d2}, Right: ${d1}×${d2}=${prod} (carry ${Math.floor(prod / 100)}) → ${a * b}`,
+      };
+    },
+    () => {
+      const n = randInt(24, 78) * 2;
+      return {
+        category: "SPEED ×15",
+        prompt: `${n} × 15`,
+        answer: n * 15,
+        hint: `×10 + half: ${n * 10} + ${n * 5} = ${n * 15}`,
+      };
+    },
+    () => {
+      const p1 = pick([15, 25]);
+      const b1 = pick([200, 400, 600]);
+      const p2 = pick([12, 20, 30]);
+      const b2 = pick([200, 300, 500]);
+      const v1 = (p1 * b1) / 100;
+      const v2 = (p2 * b2) / 100;
+      return {
+        category: "DUAL % CHAIN",
+        prompt: `${p1}% of ${b1} + ${p2}% of ${b2} = ?`,
+        answer: v1 + v2,
+        hint: `${v1} + ${v2} = ${v1 + v2}`,
+      };
+    },
+    () => {
+      const totalOvers = pick([6, 8, 10]);
+      const doneOvers = pick([2, 3, 4]);
+      const remOvers = totalOvers - doneOvers;
+      const reqRate = randInt(9, 15);
+      const scored = randInt(18, 42);
+      const target = scored + remOvers * reqRate;
+      return {
+        category: "CRICKET EQUATION",
+        prompt: `Target ${target} in ${totalOvers} ov. ${scored} off ${doneOvers} ov. Req. Rate?`,
+        answer: reqRate,
+        hint: `Need ${target - scored} off ${remOvers} ov → ${target - scored} ÷ ${remOvers} = ${reqRate}/ov`,
+      };
+    },
+    () => {
+      const price = pick([650, 1250, 2250, 3500]);
+      const gst = (price * 18) / 100;
+      return {
+        category: "18% GST BILL",
+        prompt: `Bill ₹${price} + 18% GST = ₹?`,
+        answer: price + gst,
+        hint: `10% (${price * 0.1}) + 8% (${price * 0.08}) = ₹${gst} → ₹${price + gst}`,
+      };
+    },
+  ],
+  3: [
+    () => {
       const k = randInt(3, 14);
       const n = k * 8;
       return {
         category: "SPEED ×125",
         prompt: `${n} × 125`,
         answer: n * 125,
-        hint: `125 = 1000 ÷ 8: (${n} ÷ 8) × 1000 = ${k} × 1000 = ${n * 125}`,
+        hint: `125 = 1000 ÷ 8: (${n} ÷ 8) × 1000 = ${k * 1000}`,
       };
-    }
-    const n = randInt(24, 88) * 2;
-    return {
-      category: "SPEED ×15",
-      prompt: `${n} × 15`,
-      answer: n * 15,
-      hint: `×10 + half: ${n * 10} + ${n * 5} = ${n * 15}`,
-    };
-  },
+    },
+    () => {
+      const r1 = pick([2, 3, 4]);
+      const r2 = pick([3, 5, 7]);
+      if (r1 === r2) return tier2ByLevel[2][0]();
+      const sum = r1 + r2;
+      const unit = randInt(12, 30) * 10;
+      const total = sum * unit;
+      const larger = Math.max(r1, r2) * unit;
+      return {
+        category: "RATIO SPLIT",
+        prompt: `Split ₹${total} in ${r1}:${r2} ratio. Larger share?`,
+        answer: larger,
+        hint: `1 part = ₹${total} ÷ ${sum} = ₹${unit}. Larger (${Math.max(r1, r2)} parts) = ₹${larger}`,
+      };
+    },
+    () => {
+      const m = pick([70, 80, 90, 110, 120]);
+      const d = randInt(4, 9);
+      return {
+        category: "(a−b)(a+b) TRICK",
+        prompt: `${m - d} × ${m + d}`,
+        answer: m * m - d * d,
+        hint: `${m}² − ${d}² = ${m * m} − ${d * d} = ${m * m - d * d}`,
+      };
+    },
+  ],
+};
 
-  // 18% or 28% GST on non-round bills
-  () => {
-    const rate = pick([18, 28]);
-    const price = pick([650, 1250, 1500, 2250, 2500, 3500]);
-    const gst = (price * rate) / 100;
-    const total = price + gst;
-    return {
-      category: `${rate}% GST BILL`,
-      prompt: `Bill ₹${price} + ${rate}% GST = ₹?`,
-      answer: total,
-      hint: `10% (${price * 0.1}) + ${rate - 10}% (${(price * (rate - 10)) / 100}) = ₹${gst} GST → ₹${total}`,
-    };
-  },
-
-  // Dual-percentage chain with trickier bases (always exact integers)
-  () => {
-    const p1 = pick([15, 25, 35]);
-    const b1 = pick([240, 360, 480, 640]);
-    const p2 = pick([12, 18, 20, 30]);
-    const b2 = pick([200, 300, 400, 500]);
-    const v1 = (p1 * b1) / 100;
-    const v2 = (p2 * b2) / 100;
-    return {
-      category: "DUAL % CHAIN",
-      prompt: `${p1}% of ${b1} + ${p2}% of ${b2} = ?`,
-      answer: v1 + v2,
-      hint: `${p1}% of ${b1} = ${v1}; ${p2}% of ${b2} = ${v2} → ${v1 + v2}`,
-    };
-  },
-
-  // Ratio Split
-  () => {
-    const r1 = pick([2, 3, 4, 5]);
-    const r2 = pick([3, 5, 7]);
-    if (r1 === r2) return tier2Generators[0]();
-    const sum = r1 + r2;
-    const unit = randInt(12, 35) * 10;
-    const total = sum * unit;
-    const larger = Math.max(r1, r2) * unit;
-    return {
-      category: "RATIO SPLIT",
-      prompt: `Split ₹${total} in ${r1}:${r2} ratio. Larger share?`,
-      answer: larger,
-      hint: `1 part = ₹${total} ÷ ${sum} = ₹${unit}. Larger (${Math.max(r1, r2)} parts) = ₹${larger}`,
-    };
-  },
-
-  // Multi-step Cricket Chase
-  () => {
-    const totalOvers = pick([6, 8, 10]);
-    const doneOvers = pick([2, 3, 4]);
-    const remOvers = totalOvers - doneOvers;
-    const reqRate = randInt(9, 16);
-    const scored = randInt(18, 44);
-    const target = scored + remOvers * reqRate;
-    return {
-      category: "CRICKET EQUATION",
-      prompt: `Target ${target} in ${totalOvers} ov. ${scored} off ${doneOvers} ov. Req. Rate?`,
-      answer: reqRate,
-      hint: `Need ${target - scored} off ${remOvers} overs → ${target - scored} ÷ ${remOvers} = ${reqRate}/ov`,
-    };
-  },
-];
-
-// --- TIER 3: 6 RUNS (Hard Mental Math with Clear Shortcuts) ---
-const tier3Generators = [
-  // Vedic Urdhva-Tiryagbhyam (2-digit × 2-digit crosswise)
-  () => {
-    const a = randInt(34, 89);
-    const b = randInt(34, 89);
-    const a1 = Math.floor(a / 10), a0 = a % 10;
-    const b1 = Math.floor(b / 10), b0 = b % 10;
-    const cross = a1 * b0 + a0 * b1;
-    return {
-      category: "VEDIC CROSSWISE",
-      prompt: `${a} × ${b}`,
-      answer: a * b,
-      hint: `Left: ${a1}×${b1}=${a1 * b1}, Mid: ${a1}×${b0}+${a0}×${b1}=${cross}, Right: ${a0}×${b0}=${a0 * b0} (carry right-to-left) → ${a * b}`,
-    };
-  },
-
-  // Vedic Above-100 with Carry
-  () => {
-    const d1 = randInt(11, 24);
-    const d2 = randInt(11, 19);
-    const a = 100 + d1;
-    const b = 100 + d2;
-    const prod = d1 * d2;
-    return {
-      category: "VEDIC ABOVE-100",
-      prompt: `${a} × ${b}`,
-      answer: a * b,
-      hint: `Surplus +${d1}, +${d2}. ${a}+${d2}=${a + d2}; ${d1}×${d2}=${prod} (carry ${Math.floor(prod / 100)} left) → ${a * b}`,
-    };
-  },
-
-  // 3-digit × 11 with Carries
-  () => {
-    const a = randInt(4, 9);
-    const b = randInt(5, 9);
-    const c = randInt(4, 9);
-    const n = a * 100 + b * 10 + c;
-    return {
-      category: "3-DIGIT ×11",
-      prompt: `${n} × 11`,
-      answer: n * 11,
-      hint: `Add neighbors right-to-left with carries: ${n}0 + ${n} = ${n * 11}`,
-    };
-  },
-
-  // Shakuntala Devi Cube Root (larger 5–6 digit cubes)
-  () => {
-    const roots = [34, 37, 38, 42, 43, 46, 47, 48, 52, 53, 54, 56, 57, 58, 62, 63, 64, 67, 68, 72, 73, 74, 76, 78, 82, 83, 84, 86, 87, 88];
-    const k = pick(roots);
-    const cube = k * k * k;
-    const last = cube % 10;
-    const mapUnit = { 1: 1, 8: 2, 7: 3, 4: 4, 5: 5, 6: 6, 3: 7, 2: 8, 9: 9 };
-    const tens = Math.floor(k / 10);
-    const lead = Math.floor(cube / 1000);
-    return {
-      category: "SHAKUNTALA DEVI ∛",
-      prompt: `∛${cube.toLocaleString("en-IN")}`,
-      answer: k,
-      hint: `Ends in ${last} → unit ${mapUnit[last]}. Lead ${lead} is between ${tens}³(${tens ** 3}) & ${tens + 1}³(${(tens + 1) ** 3}) → ${k}`,
-    };
-  },
-
-  // 4–5 Digit Exact Square Root
-  () => {
-    const k = pick([64, 68, 72, 74, 76, 78, 82, 84, 86, 88, 92, 94, 96, 98, 104, 108, 112, 116]);
-    const sq = k * k;
-    const low = Math.floor(k / 10) * 10;
-    return {
-      category: "FAST √ROOT",
-      prompt: `√${sq.toLocaleString("en-IN")}`,
-      answer: k,
-      hint: `Between ${low}²(${low * low}) & ${low + 10}²(${(low + 10) ** 2}). Compare to ${low + 5}²(${(low + 5) ** 2}), ends in ${sq % 10} → ${k}`,
-    };
-  },
-
-  // Train Crossing a Platform / Bridge
-  () => {
-    const mps = pick([15, 20, 25, 30]);
-    const kmh = (mps * 18) / 5;
-    const sec = randInt(12, 24);
-    const totalDist = mps * sec;
-    const trainLen = pick([100, 120, 140, 150, 180]);
-    const bridgeLen = totalDist - trainLen;
-    if (bridgeLen <= 40) return tier3Generators[0]();
-    return {
-      category: "VANDE BHARAT BRIDGE",
-      prompt: `${trainLen}m train at ${kmh} km/h crosses ${bridgeLen}m bridge in ?s`,
-      answer: sec,
-      hint: `Total dist = ${trainLen}+${bridgeLen} = ${totalDist}m. Speed = ${kmh}×5/18 = ${mps} m/s → ${totalDist} ÷ ${mps} = ${sec}s`,
-    };
-  },
-
-  // Markup + Discount Profit Puzzle
-  () => {
-    const cp = pick([800, 1200, 1600, 2000, 2400]);
-    const markupPct = pick([25, 40, 50]);
-    const discPct = pick([10, 20]);
-    const mp = cp * (1 + markupPct / 100);
-    const sp = mp * (1 - discPct / 100);
-    const profit = sp - cp;
-    return {
-      category: "PROFIT & MARKUP",
-      prompt: `CP ₹${cp}, marked +${markupPct}%, then ${discPct}% off. Profit ₹?`,
-      answer: profit,
-      hint: `MP = ₹${mp}. After ${discPct}% off, SP = ₹${sp}. Profit = ₹${sp} − ₹${cp} = ₹${profit}`,
-    };
-  },
-
-  // Weighted Average / Innings Boost
-  () => {
-    const n = pick([5, 7, 9, 11]);
-    const avg = randInt(32, 54);
-    const bump = randInt(4, 9);
-    const nextScore = avg + bump * (n + 1);
-    return {
-      category: "BATTING AVERAGE",
-      prompt: `Avg of ${n} inn is ${avg}. Next inn scores ${nextScore}. New avg?`,
-      answer: avg + bump,
-      hint: `Surplus = ${nextScore} − ${avg} = ${nextScore - avg}. Spread across ${n + 1} inn → +${bump} → ${avg + bump}`,
-    };
-  },
-];
+// --- TIER 3: 6 RUNS (Progressive Challenge with Crisp Shortcuts) ---
+const tier3ByLevel = {
+  1: [
+    () => {
+      const d1 = randInt(3, 9);
+      const d2 = randInt(3, 9);
+      const a = 100 + d1;
+      const b = 100 + d2;
+      return {
+        category: "VEDIC ABOVE-100",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `Surplus +${d1}, +${d2}. Left: ${a}+${d2}=${a + d2}, Right: ${d1}×${d2}=${String(d1 * d2).padStart(2, "0")} → ${a * b}`,
+      };
+    },
+    () => {
+      const t = randInt(3, 9);
+      const u1 = randInt(2, 8);
+      const u2 = 10 - u1;
+      const a = t * 10 + u1;
+      const b = t * 10 + u2;
+      return {
+        category: "VEDIC SUTRA",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `Same tens (${t}), units sum to 10: ${t}×${t + 1}=${t * (t + 1)}, ${u1}×${u2}=${String(u1 * u2).padStart(2, "0")} → ${a * b}`,
+      };
+    },
+    () => {
+      const a = randInt(1, 4);
+      const b = randInt(1, 5);
+      const c = randInt(1, 9 - b);
+      const n = a * 100 + b * 10 + c;
+      return {
+        category: "3-DIGIT ×11",
+        prompt: `${n} × 11`,
+        answer: n * 11,
+        hint: `${n}0 + ${n} = ${n * 10} + ${n} = ${n * 11}`,
+      };
+    },
+    () => {
+      const roots = [12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+      const k = pick(roots);
+      const cube = k * k * k;
+      const last = cube % 10;
+      const mapUnit = { 1: 1, 8: 2, 7: 3, 4: 4, 5: 5, 6: 6, 3: 7, 2: 8, 9: 9 };
+      const tens = Math.floor(k / 10);
+      return {
+        category: "SHAKUNTALA DEVI ∛",
+        prompt: `∛${cube.toLocaleString("en-IN")}`,
+        answer: k,
+        hint: `Ends in ${last} → unit ${mapUnit[last]}. Lead ${Math.floor(cube / 1000)} is between ${tens}³(${tens ** 3}) & ${tens + 1}³(${(tens + 1) ** 3}) → ${k}`,
+      };
+    },
+    () => {
+      const mps = pick([20, 25, 30, 35]);
+      const kmh = (mps * 18) / 5;
+      const sec = randInt(6, 14);
+      return {
+        category: "VANDE BHARAT",
+        prompt: `Train at ${kmh} km/h. Meters covered in ${sec}s?`,
+        answer: mps * sec,
+        hint: `${kmh} × 5/18 = ${mps} m/s. ${mps} × ${sec}s = ${mps * sec} m`,
+      };
+    },
+    () => {
+      const mrp = pick([500, 1000, 1500, 2000, 3000]);
+      const finalPrice = mrp * 0.72;
+      return {
+        category: "20% + 10% OFF",
+        prompt: `MRP ₹${mrp}: 20% off, then extra 10% off = ₹?`,
+        answer: finalPrice,
+        hint: `After 20% off: ₹${mrp * 0.8}. Minus 10% (₹${mrp * 0.08}) → ₹${finalPrice}`,
+      };
+    },
+  ],
+  2: [
+    () => {
+      const d1 = randInt(10, 18);
+      const d2 = randInt(10, 16);
+      const a = 100 + d1;
+      const b = 100 + d2;
+      const prod = d1 * d2;
+      return {
+        category: "VEDIC ABOVE-100",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `${a}+${d2}=${a + d2}; ${d1}×${d2}=${prod} (carry ${Math.floor(prod / 100)} left) → ${a * b}`,
+      };
+    },
+    () => {
+      const a = randInt(4, 9);
+      const b = randInt(5, 9);
+      const c = randInt(4, 9);
+      const n = a * 100 + b * 10 + c;
+      return {
+        category: "3-DIGIT ×11",
+        prompt: `${n} × 11`,
+        answer: n * 11,
+        hint: `Add neighbors right-to-left with carries: ${n}0 + ${n} = ${n * 11}`,
+      };
+    },
+    () => {
+      const roots = [31, 32, 34, 36, 38, 41, 42, 44, 46, 48, 52, 54, 56, 58];
+      const k = pick(roots);
+      const cube = k * k * k;
+      const last = cube % 10;
+      const mapUnit = { 1: 1, 8: 2, 7: 3, 4: 4, 5: 5, 6: 6, 3: 7, 2: 8, 9: 9 };
+      const tens = Math.floor(k / 10);
+      return {
+        category: "SHAKUNTALA DEVI ∛",
+        prompt: `∛${cube.toLocaleString("en-IN")}`,
+        answer: k,
+        hint: `Ends in ${last} → unit ${mapUnit[last]}. Lead ${Math.floor(cube / 1000)} between ${tens}³ & ${tens + 1}³ → ${k}`,
+      };
+    },
+    () => {
+      const k = pick([44, 48, 52, 56, 64, 68, 72, 76, 84, 88, 92, 96]);
+      const sq = k * k;
+      const low = Math.floor(k / 10) * 10;
+      return {
+        category: "FAST √ROOT",
+        prompt: `√${sq.toLocaleString("en-IN")}`,
+        answer: k,
+        hint: `Between ${low}²(${low * low}) & ${low + 10}²(${(low + 10) ** 2}), ends in ${sq % 10} → ${k}`,
+      };
+    },
+    () => {
+      const n = pick([5, 7, 9]);
+      const avg = randInt(30, 50);
+      const bump = randInt(4, 8);
+      const nextScore = avg + bump * (n + 1);
+      return {
+        category: "BATTING AVERAGE",
+        prompt: `Avg of ${n} inn is ${avg}. Next scores ${nextScore}. New avg?`,
+        answer: avg + bump,
+        hint: `Surplus = ${nextScore - avg}. Spread across ${n + 1} inn → +${bump} → ${avg + bump}`,
+      };
+    },
+  ],
+  3: [
+    () => {
+      const a = randInt(34, 89);
+      const b = randInt(34, 89);
+      const a1 = Math.floor(a / 10), a0 = a % 10;
+      const b1 = Math.floor(b / 10), b0 = b % 10;
+      const cross = a1 * b0 + a0 * b1;
+      return {
+        category: "VEDIC CROSSWISE",
+        prompt: `${a} × ${b}`,
+        answer: a * b,
+        hint: `Left: ${a1}×${b1}=${a1 * b1}, Mid: ${cross}, Right: ${a0}×${b0}=${a0 * b0} (carry right-to-left) → ${a * b}`,
+      };
+    },
+    () => {
+      const mps = pick([15, 20, 25, 30]);
+      const kmh = (mps * 18) / 5;
+      const sec = randInt(12, 22);
+      const totalDist = mps * sec;
+      const trainLen = pick([100, 120, 150, 180]);
+      const bridgeLen = totalDist - trainLen;
+      if (bridgeLen <= 40) return tier3ByLevel[2][0]();
+      return {
+        category: "VANDE BHARAT BRIDGE",
+        prompt: `${trainLen}m train at ${kmh} km/h crosses ${bridgeLen}m bridge in ?s`,
+        answer: sec,
+        hint: `Dist = ${trainLen}+${bridgeLen} = ${totalDist}m. Speed = ${mps} m/s → ${totalDist} ÷ ${mps} = ${sec}s`,
+      };
+    },
+    () => {
+      const cp = pick([800, 1200, 1600, 2000, 2400]);
+      const markupPct = pick([25, 40, 50]);
+      const discPct = pick([10, 20]);
+      const mp = cp * (1 + markupPct / 100);
+      const sp = mp * (1 - discPct / 100);
+      return {
+        category: "PROFIT & MARKUP",
+        prompt: `CP ₹${cp}, marked +${markupPct}%, then ${discPct}% off. Profit ₹?`,
+        answer: sp - cp,
+        hint: `MP = ₹${mp}. After ${discPct}% off, SP = ₹${sp}. Profit = ₹${sp - cp}`,
+      };
+    },
+    () => {
+      const roots = [62, 64, 67, 68, 72, 73, 74, 76, 78, 82, 84, 86, 88];
+      const k = pick(roots);
+      const cube = k * k * k;
+      return {
+        category: "SHAKUNTALA DEVI ∛",
+        prompt: `∛${cube.toLocaleString("en-IN")}`,
+        answer: k,
+        hint: `Ends in ${cube % 10}; lead ${Math.floor(cube / 1000)} → ${k}`,
+      };
+    },
+  ],
+};
 
 window.generateQuestion = function (tier) {
-  const pool =
-    tier === 1 ? tier1Generators : tier === 2 ? tier2Generators : tier3Generators;
+  const byLevel = tier === 1 ? tier1ByLevel : tier === 2 ? tier2ByLevel : tier3ByLevel;
+  // Blend current level (75%) with previous level (25%) for smooth progression
+  const usePrev = skillLevel > 1 && Math.random() < 0.25;
+  const targetLvl = usePrev ? skillLevel - 1 : skillLevel;
+  const pool = byLevel[targetLvl] || byLevel[1];
 
   let q = null;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -379,8 +560,7 @@ window.generateQuestion = function (tier) {
 
   recentPrompts.add(q.prompt);
   if (recentPrompts.size > 40) {
-    const first = recentPrompts.values().next().value;
-    recentPrompts.delete(first);
+    recentPrompts.delete(recentPrompts.values().next().value);
   }
   lastCategory = q.category;
   return q;

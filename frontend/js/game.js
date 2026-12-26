@@ -149,6 +149,14 @@ function startMatch(modeKey) {
   }
 
   showScreen("game");
+  if (window.updateSkillOnBall) {
+    const delta = window.updateSkillOnBall(isCorrect, state.streak);
+    if (delta > 0) {
+      const lvl = window.getPlayerLevel();
+      comm = `LEVEL UP! You reached Level ${lvl}. ${comm}`;
+    }
+  }
+
   updateHUD();
   if (window.prefetchMatchQuestions) window.prefetchMatchQuestions();
   el("ticker-text").textContent = `${MODES[modeKey].name} underway! Choose your opening shot.`;
@@ -204,7 +212,9 @@ function chooseShot(tier) {
     : window.generateQuestion(tier);
 
   const cfg = TIER_CONFIG[tier];
-  el("q-category").textContent = state.currentQ.category;
+  const lvl = window.getPlayerLevel ? window.getPlayerLevel() : 1;
+  const lvlNames = { 1: "LVL 1", 2: "LVL 2 PRO", 3: "LVL 3 MASTER" };
+  el("q-category").textContent = `${state.currentQ.category} • ${lvlNames[lvl] || "LVL 1"}`;
   el("q-reward").textContent = `Playing for ${cfg.label}`;
 
   const promptEl = el("q-prompt");
@@ -334,6 +344,14 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       const line = COMMENTARY.out[Math.floor(Math.random() * COMMENTARY.out.length)];
       comm = `${line} Correct answer: ${state.currentQ.answer}.`;
       if (window.gplFX) window.gplFX.burstWicket(timedOut);
+    }
+  }
+
+  if (window.updateSkillOnBall) {
+    const delta = window.updateSkillOnBall(isCorrect, state.streak);
+    if (delta > 0) {
+      const lvl = window.getPlayerLevel();
+      comm = `LEVEL UP! You reached Level ${lvl}. ${comm}`;
     }
   }
 
