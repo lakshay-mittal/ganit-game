@@ -3,6 +3,6 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "build": "npm test"
+    "build": "npm test && node scripts/build.js"
   }
 }

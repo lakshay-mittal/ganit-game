@@ -77,6 +77,7 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
       gameCode.match(/function safeAvatarUrl[\s\S]*?\n\}/)[0],
       gameCode.match(/function parseAndValidatePhone[\s\S]*?\n\}/)[0],
       gameCode.match(/function leaderboardRowsKey[\s\S]*?\n\}/)[0],
+      gameCode.match(/function getSummaryCopy[\s\S]*?\n\}/)[0],
     ].join("\n");
     const sandbox = { window: {}, URL };
     vm.runInNewContext(snippets, sandbox);
@@ -142,6 +143,32 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
   it("pops Tricks modal from trigger origin and prevents ArrowRight from closing on last page", () => {
     assert.ok(gameCode.includes("popModalFromOrigin(modal, e?.currentTarget)"));
     assert.ok(gameCode.includes('e.key === "ArrowRight") stepTrick(1, { allowCloseOnEnd: false })'));
+  });
+
+  it("build script produces opaque hashed assets with zero internal filenames in dist/index.html", () => {
+    const { build } = require("../scripts/build");
+    build();
+    const distHtml = read("dist/index.html");
+    for (const internalName of ["questions.js", "game.js", "supabase-client.js", "audio.js", "fx.js", "ai-questions.js", "config.js", "style.css"]) {
+      assert.ok(!distHtml.includes(internalName), `Internal filename ${internalName} leaked into dist/index.html`);
+    }
+    assert.match(distHtml, /\/assets\/b\.[a-f0-9]{10}\.css/);
+    assert.match(distHtml, /\/assets\/b\.[a-f0-9]{10}\.js/);
+  });
+
+  it("provides mode-appropriate summary messaging for Super Over, T5, and Net Practice", () => {
+    const soLoss = h.getSummaryCopy("superover", false, 18, 6, 1, 22);
+    assert.equal(soLoss.verdict, "BETTER LUCK NEXT TIME");
+    assert.match(soLoss.quote, /Super Over/);
+
+    const t5Loss = h.getSummaryCopy("t5", false, 80, 30, 1, 95);
+    assert.equal(t5Loss.verdict, "BETTER LUCK NEXT TIME");
+    assert.match(t5Loss.quote, /T5/);
+    assert.ok(!/next over/i.test(t5Loss.quote));
+
+    const netWin = h.getSummaryCopy("endless", false, 42, 12, 0, null);
+    assert.equal(netWin.isVictory, true);
+    assert.equal(netWin.verdict, "NET SESSION COMPLETE");
   });
 
   it("initializes audio.js and supabase-client.js cleanly without browser globals", () => {
