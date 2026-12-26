@@ -1196,6 +1196,10 @@ code,
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 246px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 .lb-row {

@@ -1030,6 +1030,7 @@ function renderLeaderboardRows(rows) {
     return;
   }
   body.innerHTML = rows
+    .slice(0, 10)
     .map(
       (r, idx) => `
       <div class="lb-row stagger-in ${r.isMe ? "me" : ""}" style="--row-i: ${idx};">
