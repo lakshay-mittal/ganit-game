@@ -13,6 +13,7 @@
   let balls = [];
   let stumps = [];
   let batsmen = [];
+  let fielders = [];
   let rafId = null;
 
   function resize() {
@@ -191,7 +192,18 @@
       drawBatsman(bm);
     }
 
-    if (particles.length || rings.length || streaks.length || balls.length || stumps.length || batsmen.length) {
+    // Stick Fielder Catch Animations
+    for (let i = fielders.length - 1; i >= 0; i--) {
+      const f = fielders[i];
+      f.t += 1 / 82; // ~1.35s smooth playback
+      if (f.t >= 1) {
+        fielders.splice(i, 1);
+        continue;
+      }
+      drawFielder(f);
+    }
+
+    if (particles.length || rings.length || streaks.length || balls.length || stumps.length || batsmen.length || fielders.length) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = null;
@@ -373,6 +385,100 @@
     ctx.lineTo(0, 46);
     ctx.stroke();
     ctx.restore();
+
+    ctx.restore();
+  }
+
+  function spawnFielder(catchX, catchY) {
+    fielders.length = 0;
+    fielders.push({
+      t: 0,
+      catchX,
+      catchY,
+      startX: Math.min(w - 40, catchX + 52),
+      groundY: h * 0.78,
+      scale: Math.min(1.12, Math.max(0.75, w / 900)),
+      caughtRinged: false,
+    });
+    ensureLoop();
+  }
+
+  function drawFielder(f) {
+    const p = f.t;
+    const move = easeOutCubic(Math.min(1, p / 0.56));
+    const caught = p >= 0.56;
+    const fade = p > 0.8 ? 1 - (p - 0.8) / 0.2 : Math.min(1, p * 8);
+
+    const curX = f.startX + (f.catchX - f.startX) * move;
+    const jumpArc = p < 0.65 ? Math.sin((p / 0.65) * Math.PI) * 18 : 0;
+    const footY = f.groundY - jumpArc;
+
+    if (caught && !f.caughtRinged) {
+      f.caughtRinged = true;
+      balls.length = 0; // Ball is cleanly held in fielder's hands!
+      emitRing(f.catchX, f.catchY, "#ff4757", 48, 4);
+    }
+
+    ctx.save();
+    ctx.translate(curX, footY);
+    ctx.scale(f.scale, f.scale);
+    ctx.globalAlpha = Math.max(0, fade * 0.94);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    const lean = caught ? 2 : -10 * (1 - move);
+    const hipX = lean * 0.4;
+    const hipY = -34;
+    const shoulderX = lean;
+    const shoulderY = -66;
+
+    // Legs (running stride -> planted)
+    const stride = caught ? 10 : Math.sin(p * 26) * 14;
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-10 - stride * 0.4, 0);
+    ctx.lineTo(hipX, hipY);
+    ctx.lineTo(10 + stride * 0.4, 0);
+    ctx.stroke();
+
+    // Torso
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(shoulderX, shoulderY);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#ff4757";
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(shoulderX - 2, shoulderY - 12, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Both arms reaching up to catch!
+    const handX = caught ? 0 : (f.catchX - curX) * 0.35;
+    const handY = shoulderY - (caught ? 24 : 18 * move);
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 4, shoulderY + 4);
+    ctx.lineTo(handX - 5, handY);
+    ctx.moveTo(shoulderX + 4, shoulderY + 4);
+    ctx.lineTo(handX + 5, handY);
+    ctx.stroke();
+
+    // Ball held in hands once caught
+    if (caught) {
+      ctx.fillStyle = "#ff4757";
+      ctx.strokeStyle = "#f3f6fb";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(handX, handY - 3, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
@@ -618,16 +724,27 @@
         showCinematic("CLEAN BOWLED!", "TIMBER — STUMPS SHATTERED", "out");
       } else {
         spawnBatsman("caught");
+        const bx0 = Math.min(w * 0.25, 250);
+        const by0 = h * 0.66;
+        const catchX = Math.min(w * 0.72, bx0 + w * 0.38);
+        const catchY = h * 0.78 - 90;
+        const framesToCatch = 45;
+        const g = h * 0.00032;
+        const vx = (catchX - bx0) / framesToCatch;
+        const vy = (catchY - by0 - 0.5 * g * framesToCatch * framesToCatch) / framesToCatch;
+
+        spawnFielder(catchX, catchY);
         launchBall({
-          x: w * 0.25,
-          y: h * 0.66,
-          vx: w * 0.008,
-          vy: -h * 0.015,
-          gravity: h * 0.00032,
-          radius: 9,
+          x: bx0,
+          y: by0,
+          vx,
+          vy,
+          gravity: g,
+          drag: 1,
+          radius: 8.5,
           trailColor: "#ff4757",
           maxTrail: 16,
-          decay: 0.008,
+          decay: 0.004,
         });
         showCinematic("CAUGHT OUT!", "SKYED IT — SAFE HANDS", "out");
       }
@@ -761,6 +878,100 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(m.sym, bx, by);
+
+    ctx.restore();
+  }
+
+  function spawnFielder(catchX, catchY) {
+    fielders.length = 0;
+    fielders.push({
+      t: 0,
+      catchX,
+      catchY,
+      startX: Math.min(w - 40, catchX + 52),
+      groundY: h * 0.78,
+      scale: Math.min(1.12, Math.max(0.75, w / 900)),
+      caughtRinged: false,
+    });
+    ensureLoop();
+  }
+
+  function drawFielder(f) {
+    const p = f.t;
+    const move = easeOutCubic(Math.min(1, p / 0.56));
+    const caught = p >= 0.56;
+    const fade = p > 0.8 ? 1 - (p - 0.8) / 0.2 : Math.min(1, p * 8);
+
+    const curX = f.startX + (f.catchX - f.startX) * move;
+    const jumpArc = p < 0.65 ? Math.sin((p / 0.65) * Math.PI) * 18 : 0;
+    const footY = f.groundY - jumpArc;
+
+    if (caught && !f.caughtRinged) {
+      f.caughtRinged = true;
+      balls.length = 0; // Ball is cleanly held in fielder's hands!
+      emitRing(f.catchX, f.catchY, "#ff4757", 48, 4);
+    }
+
+    ctx.save();
+    ctx.translate(curX, footY);
+    ctx.scale(f.scale, f.scale);
+    ctx.globalAlpha = Math.max(0, fade * 0.94);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    const lean = caught ? 2 : -10 * (1 - move);
+    const hipX = lean * 0.4;
+    const hipY = -34;
+    const shoulderX = lean;
+    const shoulderY = -66;
+
+    // Legs (running stride -> planted)
+    const stride = caught ? 10 : Math.sin(p * 26) * 14;
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-10 - stride * 0.4, 0);
+    ctx.lineTo(hipX, hipY);
+    ctx.lineTo(10 + stride * 0.4, 0);
+    ctx.stroke();
+
+    // Torso
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(shoulderX, shoulderY);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#ff4757";
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(shoulderX - 2, shoulderY - 12, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Both arms reaching up to catch!
+    const handX = caught ? 0 : (f.catchX - curX) * 0.35;
+    const handY = shoulderY - (caught ? 24 : 18 * move);
+    ctx.strokeStyle = "#f3f6fb";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 4, shoulderY + 4);
+    ctx.lineTo(handX - 5, handY);
+    ctx.moveTo(shoulderX + 4, shoulderY + 4);
+    ctx.lineTo(handX + 5, handY);
+    ctx.stroke();
+
+    // Ball held in hands once caught
+    if (caught) {
+      ctx.fillStyle = "#ff4757";
+      ctx.strokeStyle = "#f3f6fb";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(handX, handY - 3, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
