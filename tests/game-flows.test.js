@@ -66,6 +66,16 @@ describe("HTML, Security & Schema Contracts", () => {
     assert.ok(sql.includes("avatar_url text"));
     assert.ok(sql.includes("add column if not exists phone text"));
   });
+
+  it("ensures seed_demo.sql scores never exceed mode-achievable maximums (superover<=27, t5<=100)", () => {
+    const seed = read("backend/supabase/seed_demo.sql");
+    for (const m of seed.matchAll(/'(superover|t5)'\s*,\s*(\d+)/g)) {
+      const mode = m[1];
+      const runs = Number(m[2]);
+      if (mode === "superover") assert.ok(runs <= 27, `Impossible Super Over seed score: ${runs}`);
+      if (mode === "t5") assert.ok(runs <= 100, `Impossible T5 seed score: ${runs}`);
+    }
+  });
 });
 
 describe("Frontend Security, Resilience & Flow Helpers", () => {

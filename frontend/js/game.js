@@ -1230,10 +1230,12 @@ function populateProfileForm(profile) {
 async function updateAuthUI(u) {
   user = u;
   const authBtn = el("auth-btn");
+  const statusBar = document.querySelector(".account-status");
   const statusText = el("account-status-text");
   const statusAction = el("account-status-action");
   const authLabel = authBtn?.querySelector("span:last-child");
   closeUserMenu();
+  if (statusBar) statusBar.classList.toggle("hidden", Boolean(user));
 
   if (user) {
     const meta = user.user_metadata || {};

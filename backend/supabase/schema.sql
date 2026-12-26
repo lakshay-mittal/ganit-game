@@ -184,8 +184,8 @@ begin
      or p_strike_rate < 0 or p_strike_rate > 600
      or p_accuracy < 0 or p_accuracy > 100
      or p_runs > (p_balls_faced * 6)
-     or (p_mode_key = 'superover' and (p_balls_faced > 6 or p_runs > 36))
-     or (p_mode_key = 't5' and (p_balls_faced > 30 or p_runs > 180)) then
+     or (p_mode_key = 'superover' and (p_balls_faced > 6 or p_runs > 27))
+     or (p_mode_key = 't5' and (p_balls_faced > 30 or p_runs > 100)) then
     raise exception 'Invalid match metrics';
   end if;
 
