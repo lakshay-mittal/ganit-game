@@ -2,26 +2,46 @@
 class SoundFX {
   constructor() {
     this.enabled = true;
-    this.musicEnabled = true;
+    this.musicEnabled = this._readMusicPref();
     this.musicPlaying = false;
     this.ctx = null;
     this._musicTimer = null;
     this._step = 0;
     this._noiseBuffer = null;
     this._bindUnlock();
+    if (this.musicEnabled) {
+      this.startMusic();
+    }
+  }
+
+  _readMusicPref() {
+    try {
+      return localStorage.getItem("gpl_music_v1") !== "off";
+    } catch {
+      return true;
+    }
   }
 
   _bindUnlock() {
     if (typeof window === "undefined") return;
+    const events = ["touchend", "touchstart", "click", "pointerdown", "keydown"];
     const unlock = () => {
       this._ensureContext().then(() => {
         if (this.musicEnabled && !this.musicPlaying) {
           this.startMusic();
         }
+        if (this.ctx && this.ctx.state === "running") {
+          events.forEach((ev) => window.removeEventListener(ev, unlock));
+        }
       });
     };
-    window.addEventListener("pointerdown", unlock, { once: true, passive: true });
-    window.addEventListener("keydown", unlock, { once: true, passive: true });
+    events.forEach((ev) => window.addEventListener(ev, unlock, { passive: true }));
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && this.musicEnabled && this.ctx?.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+    });
   }
 
   _ensureContext() {
@@ -212,6 +232,9 @@ class SoundFX {
 
   toggleMusic() {
     this.musicEnabled = !this.musicEnabled;
+    try {
+      localStorage.setItem("gpl_music_v1", this.musicEnabled ? "on" : "off");
+    } catch {}
     if (this.musicEnabled) {
       this.startMusic();
     } else {
@@ -220,15 +243,10 @@ class SoundFX {
     return this.musicEnabled;
   }
 
-  // --- Game SFX ---
-  click() {
-    this._tone(660, 0.05, "triangle", 0.16);
-  }
+  // --- Game SFX (no UI tick sounds) ---
+  click() {}
 
-  toggleOn() {
-    this._tone(523.25, 0.08, "triangle", 0.2);
-    this._tone(783.99, 0.14, "triangle", 0.22, 0.07);
-  }
+  toggleOn() {}
 
   batHit() {
     this._tone(180, 0.07, "square", 0.16);

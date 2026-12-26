@@ -87,7 +87,6 @@ function showScreen(name) {
 
   const inGame = name === "game";
   el("home-btn").classList.toggle("hidden", !inGame);
-  el("sound-toggle").classList.toggle("hidden", !inGame);
   el("auth-btn").classList.toggle("hidden", inGame);
   el("leaderboard-btn").classList.toggle("hidden", inGame);
 }
@@ -510,19 +509,15 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Sound & Music toggles
-el("music-toggle")?.addEventListener("click", () => {
-  const on = window.soundFX.toggleMusic();
-  el("music-toggle").classList.toggle("is-muted", !on);
-});
-
-el("sound-toggle").addEventListener("click", () => {
-  window.soundFX.enabled = !window.soundFX.enabled;
-  el("sound-toggle").classList.toggle("is-muted", !window.soundFX.enabled);
-  if (window.soundFX.enabled) {
-    window.soundFX.toggleOn();
-  }
-});
+// Music toggle
+const musicBtn = el("music-toggle");
+if (musicBtn && window.soundFX) {
+  musicBtn.classList.toggle("is-muted", !window.soundFX.musicEnabled);
+  musicBtn.addEventListener("click", () => {
+    const on = window.soundFX.toggleMusic();
+    musicBtn.classList.toggle("is-muted", !on);
+  });
+}
 
 const TRICKS_DATA = [
   {
