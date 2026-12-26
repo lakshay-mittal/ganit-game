@@ -31,6 +31,41 @@
     : null;
 
   let currentUser = null;
+  const LB_CACHE_KEY = "gpl_lb_cache_v1";
+  const LB_TTL_MS = 60000;
+  const lbMemCache = {};
+
+  function readLbCache(modeKey) {
+    const mem = lbMemCache[modeKey];
+    if (mem) return mem;
+    try {
+      const all = JSON.parse(sessionStorage.getItem(LB_CACHE_KEY) || "{}");
+      if (all[modeKey]) {
+        lbMemCache[modeKey] = all[modeKey];
+        return all[modeKey];
+      }
+    } catch {}
+    return null;
+  }
+
+  function writeLbCache(modeKey, rows) {
+    const entry = { rows, ts: Date.now() };
+    lbMemCache[modeKey] = entry;
+    try {
+      const all = JSON.parse(sessionStorage.getItem(LB_CACHE_KEY) || "{}");
+      all[modeKey] = entry;
+      sessionStorage.setItem(LB_CACHE_KEY, JSON.stringify(all));
+    } catch {}
+  }
+
+  function invalidateLbCache(modeKey) {
+    delete lbMemCache[modeKey];
+    try {
+      const all = JSON.parse(sessionStorage.getItem(LB_CACHE_KEY) || "{}");
+      delete all[modeKey];
+      sessionStorage.setItem(LB_CACHE_KEY, JSON.stringify(all));
+    } catch {}
+  }
 
   async function syncProfile(user) {
     if (!client || !user) return;
@@ -196,10 +231,42 @@
           updated_at: new Date().toISOString(),
         });
       }
+      invalidateLbCache(match.modeKey);
+    },
+
+    getCachedLeaderboard(modeKey) {
+      const cached = readLbCache(modeKey);
+      if (!cached) return null;
+      return {
+        rows: cached.rows.map((r) => ({ ...r, isMe: Boolean(currentUser && r.userId === currentUser.id) })),
+        fresh: Date.now() - cached.ts < LB_TTL_MS,
+      };
+    },
+
+    async prefetchLeaderboards() {
+      if (!client) return;
+      await Promise.all(["t5", "superover", "endless"].map((m) => this.getLeaderboard(m).catch(() => [])));
     },
 
     async getLeaderboard(modeKey) {
       if (!client) return [];
+
+      // Fast path: single-round-trip SQL RPC if deployed
+      const rpcRes = await client.rpc("get_leaderboard", { p_mode: modeKey });
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        const mapped = rpcRes.data.map((r, idx) => ({
+          rank: idx + 1,
+          userId: r.user_id,
+          name: r.display_name || "Player",
+          runs: r.best_runs,
+          sr: r.best_sr,
+          isMe: Boolean(currentUser && r.user_id === currentUser.id),
+        }));
+        writeLbCache(modeKey, mapped);
+        return mapped;
+      }
+
+      // Fallback: 2-step query
       const { data: scores, error } = await client
         .from("user_best_scores")
         .select("user_id, best_runs, best_sr")
@@ -212,7 +279,10 @@
         console.error("Leaderboard scores error:", error);
         throw new Error(error.message || "Failed to load scores");
       }
-      if (!scores || !scores.length) return [];
+      if (!scores || !scores.length) {
+        writeLbCache(modeKey, []);
+        return [];
+      }
 
       const userIds = scores.map((s) => s.user_id);
       const { data: profiles, error: profErr } = await client
@@ -227,13 +297,16 @@
         nameMap[p.id] = p.display_name || "Player";
       });
 
-      return scores.map((s, idx) => ({
+      const mapped = scores.map((s, idx) => ({
         rank: idx + 1,
+        userId: s.user_id,
         name: nameMap[s.user_id] || "Player",
         runs: s.best_runs,
         sr: s.best_sr,
-        isMe: currentUser && s.user_id === currentUser.id,
+        isMe: Boolean(currentUser && s.user_id === currentUser.id),
       }));
+      writeLbCache(modeKey, mapped);
+      return mapped;
     },
   };
 })();

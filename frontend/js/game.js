@@ -199,7 +199,7 @@ function chooseShot(tier) {
   const input = el("answer-input");
   input.value = "";
   showPhase("question");
-  setTimeout(() => input.focus(), 20);
+  input.focus({ preventScroll: true });
 
   startTimer(cfg.timeMs);
 }
@@ -234,9 +234,11 @@ function startTimer(durationMs) {
 
 function submitAnswer() {
   if (state.phase !== "question") return;
-  const raw = el("answer-input").value.trim();
+  const input = el("answer-input");
+  const raw = input.value.trim();
   if (!raw) return;
 
+  input.blur();
   clearInterval(state.timerId);
   const urgencyEl = el("timer-urgency");
   if (urgencyEl) urgencyEl.classList.add("hidden");
@@ -431,6 +433,12 @@ if (window.location.hash === "#play") {
   history.replaceState({ screen: "start" }, "", window.location.pathname);
 }
 
+el("numpad").addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".num-key")) {
+    e.preventDefault(); // Keep current focus/keyboard state stable without blur/re-open
+  }
+});
+
 el("numpad").addEventListener("click", (e) => {
   const btn = e.target.closest(".num-key");
   if (!btn) return;
@@ -443,7 +451,6 @@ el("numpad").addEventListener("click", (e) => {
   } else {
     input.value += key;
   }
-  input.focus();
 });
 
 document.addEventListener("keydown", (e) => {
@@ -902,6 +909,38 @@ el("signout-btn").addEventListener("click", async () => {
   closeAuthModal();
 });
 
+function renderLeaderboardRows(rows) {
+  const body = el("leaderboard-body");
+  if (!rows.length) {
+    body.innerHTML = `<div class="lb-empty">No scores recorded for this mode yet. Be the first!</div>`;
+    return;
+  }
+  body.innerHTML = rows
+    .map(
+      (r) => `
+      <div class="lb-row ${r.isMe ? "me" : ""}">
+        <span class="lb-rank">#${r.rank}</span>
+        <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
+        <span class="lb-score">${r.runs} runs</span>
+      </div>`
+    )
+    .join("");
+}
+
+function renderLeaderboardSkeleton() {
+  const body = el("leaderboard-body");
+  body.innerHTML = Array.from({ length: 5 })
+    .map(
+      () => `
+      <div class="lb-skeleton-row" aria-hidden="true">
+        <span class="sk-pill sk-rank"></span>
+        <span class="sk-pill sk-name"></span>
+        <span class="sk-pill sk-score"></span>
+      </div>`
+    )
+    .join("");
+}
+
 // Leaderboard
 async function loadLeaderboard(modeKey) {
   const body = el("leaderboard-body");
@@ -910,26 +949,24 @@ async function loadLeaderboard(modeKey) {
     return;
   }
 
-  body.innerHTML = `<div class="lb-empty">Loading scores...</div>`;
+  const cached = window.gplBackend.getCachedLeaderboard(modeKey);
+  if (cached) {
+    renderLeaderboardRows(cached.rows);
+    if (cached.fresh) return;
+  } else {
+    renderLeaderboardSkeleton();
+  }
+
   try {
     const rows = await window.gplBackend.getLeaderboard(modeKey);
-    if (!rows.length) {
-      body.innerHTML = `<div class="lb-empty">No scores recorded for this mode yet. Be the first!</div>`;
-      return;
+    const activeMode = document.querySelector(".lb-tab.active")?.dataset.mode || modeKey;
+    if (activeMode === modeKey) {
+      renderLeaderboardRows(rows);
     }
-
-    body.innerHTML = rows
-      .map(
-        (r) => `
-        <div class="lb-row ${r.isMe ? "me" : ""}">
-          <span class="lb-rank">#${r.rank}</span>
-          <span class="lb-name">${r.name}${r.isMe ? " (You)" : ""}</span>
-          <span class="lb-score">${r.runs} runs</span>
-        </div>`
-      )
-      .join("");
   } catch (err) {
-    body.innerHTML = `<div class="lb-empty">Could not load leaderboard: ${err.message}</div>`;
+    if (!cached) {
+      body.innerHTML = `<div class="lb-empty">Could not load leaderboard: ${err.message}</div>`;
+    }
   }
 }
 
@@ -958,6 +995,7 @@ document.querySelectorAll(".lb-tab").forEach((tab) => {
 // Init
 if (window.gplBackend) {
   window.gplBackend.initAuth(updateAuthUI);
+  setTimeout(() => window.gplBackend.prefetchLeaderboards(), 150);
 } else {
   renderBestScores();
 }

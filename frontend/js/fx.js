@@ -108,16 +108,16 @@
         }
       }
 
-      // Draw leather ball (same Indigo/Cobalt hue family)
+      // Draw leather ball (Electric Blue / Mint hue family)
       ctx.save();
       ctx.globalAlpha = Math.max(0, b.alpha);
-      ctx.fillStyle = "#4f46e5";
+      ctx.fillStyle = "#00b4ff";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // White seam highlight
-      ctx.strokeStyle = "#eef2ff";
+      // Crisp seam highlight
+      ctx.strokeStyle = "#f3f6fb";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius * 0.65, -0.5, 1.3);
@@ -313,10 +313,10 @@
     burstSix() {
       const cx = w * 0.5;
       const cy = h * 0.45;
-      emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.48, 7);
-      emitRing(cx, cy, "#6366f1", Math.min(w, h) * 0.32, 4);
-      emitParticles(cx, cy, ["#4f46e5", "#6366f1", "#4338ca", "#818cf8"], 56, 3.5, 11, 0.14);
-      emitStreaks("#4f46e5", 18);
+      emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.48, 7);
+      emitRing(cx, cy, "#00b4ff", Math.min(w, h) * 0.32, 4);
+      emitParticles(cx, cy, ["#10e587", "#00b4ff", "#38ef7d", "#60d5ff"], 56, 3.5, 11, 0.14);
+      emitStreaks("#10e587", 18);
       // Soaring parabolic sixer trajectory
       launchBall({
         x: w * 0.15,
@@ -325,7 +325,7 @@
         vy: -h * 0.017,
         gravity: h * 0.00028,
         radius: 10,
-        trailColor: "#4f46e5",
+        trailColor: "#10e587",
         maxTrail: 20,
         decay: 0.006,
       });
@@ -336,9 +336,9 @@
     burstFour() {
       const cx = w * 0.5;
       const cy = h * 0.48;
-      emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.36, 5);
-      emitParticles(cx, cy, ["#4f46e5", "#6366f1", "#818cf8"], 36, 3, 9, 0.12);
-      emitStreaks("#4f46e5", 12);
+      emitRing(cx, cy, "#00b4ff", Math.min(w, h) * 0.36, 5);
+      emitParticles(cx, cy, ["#00b4ff", "#10e587", "#60d5ff"], 36, 3, 9, 0.12);
+      emitStreaks("#00b4ff", 12);
       // Fast turf-skimming boundary drive
       launchBall({
         x: w * 0.12,
@@ -347,7 +347,7 @@
         vy: -h * 0.003,
         gravity: h * 0.00012,
         radius: 9,
-        trailColor: "#4f46e5",
+        trailColor: "#00b4ff",
         maxTrail: 18,
         decay: 0.007,
       });
@@ -358,8 +358,8 @@
     burstRun(runs) {
       const cx = w * 0.5;
       const cy = h * 0.48;
-      emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.24, 4);
-      emitParticles(cx, cy, ["#4f46e5", "#6366f1", "#818cf8"], 18, 2.5, 6.5, 0.1);
+      emitRing(cx, cy, "#10e587", Math.min(w, h) * 0.24, 4);
+      emitParticles(cx, cy, ["#10e587", "#00b4ff", "#38ef7d"], 18, 2.5, 6.5, 0.1);
       // Smooth infield lob
       launchBall({
         x: w * 0.25,
@@ -368,7 +368,7 @@
         vy: -h * 0.0085,
         gravity: h * 0.00022,
         radius: 8,
-        trailColor: "#4f46e5",
+        trailColor: "#10e587",
         maxTrail: 14,
         decay: 0.009,
       });
@@ -474,9 +474,9 @@
     ctx.rotate(m.angle + tilt);
     ctx.scale(m.scale, m.scale);
 
-    // Subtle geometric cricket bat (line art)
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.2)";
-    ctx.fillStyle = "rgba(79, 70, 229, 0.05)";
+    // Subtle geometric cricket bat (line art on dark obsidian)
+    ctx.strokeStyle = "rgba(243, 246, 251, 0.16)";
+    ctx.fillStyle = "rgba(16, 229, 135, 0.05)";
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     // Handle
@@ -494,11 +494,11 @@
     ctx.lineTo(0, 30);
     ctx.stroke();
 
-    // Fused stitched cricket ball orbiting gently beside the sweet spot (same Indigo hue)
+    // Fused stitched cricket ball orbiting gently beside the sweet spot (Mint/Blue hue)
     const bx = 26 + Math.cos(t * 0.008 + m.phase) * 5;
     const by = 4 + Math.sin(t * 0.008 + m.phase) * 5;
-    ctx.strokeStyle = "rgba(79, 70, 229, 0.34)";
-    ctx.fillStyle = "rgba(79, 70, 229, 0.12)";
+    ctx.strokeStyle = "rgba(0, 180, 255, 0.34)";
+    ctx.fillStyle = "rgba(0, 180, 255, 0.1)";
     ctx.beginPath();
     ctx.arc(bx, by, 14, 0, Math.PI * 2);
     ctx.fill();
@@ -512,7 +512,7 @@
     ctx.setLineDash([]);
 
     // Math symbol inside/beside the ball
-    ctx.fillStyle = "rgba(79, 70, 229, 0.42)";
+    ctx.fillStyle = "rgba(16, 229, 135, 0.5)";
     ctx.font = '800 14px "JetBrains Mono", monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -533,7 +533,7 @@
       // 1. Slow dotted trajectory arcs with gliding cricket ball
       arcs.forEach((a) => {
         ctx.save();
-        ctx.strokeStyle = "rgba(79, 70, 229, 0.18)";
+        ctx.strokeStyle = "rgba(0, 180, 255, 0.18)";
         ctx.lineWidth = 1.8;
         ctx.setLineDash([6, 8]);
         ctx.beginPath();
@@ -545,8 +545,8 @@
         a.p = (a.p + a.sp) % 1;
         const pt = quadPoint(a.p, a.x0, a.y0, a.cx, a.cy, a.x1, a.y1);
         ctx.save();
-        ctx.fillStyle = "rgba(79, 70, 229, 0.42)";
-        ctx.strokeStyle = "rgba(79, 70, 229, 0.65)";
+        ctx.fillStyle = "rgba(16, 229, 135, 0.42)";
+        ctx.strokeStyle = "rgba(16, 229, 135, 0.7)";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
@@ -575,8 +575,8 @@
         ctx.translate(g.x, g.y);
         ctx.rotate(g.rot);
         ctx.fillStyle = g.accent
-          ? `rgba(79, 70, 229, ${g.alpha * 1.2})`
-          : `rgba(15, 23, 42, ${g.alpha})`;
+          ? `rgba(16, 229, 135, ${g.alpha * 1.1})`
+          : `rgba(243, 246, 251, ${g.alpha * 0.85})`;
         ctx.font = `700 ${Math.round(g.size)}px "JetBrains Mono", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";

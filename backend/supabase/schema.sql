@@ -83,3 +83,30 @@ grant usage on schema public to anon, authenticated;
 grant select on public.profiles, public.user_best_scores to anon, authenticated;
 grant insert, update on public.profiles, public.user_best_scores to authenticated;
 grant select, insert on public.matches to authenticated;
+
+-- 6. Fast single-round-trip leaderboard RPC
+create or replace function public.get_leaderboard(p_mode text)
+returns table (
+  user_id uuid,
+  display_name text,
+  best_runs integer,
+  best_sr integer
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    s.user_id,
+    coalesce(p.display_name, 'Player') as display_name,
+    s.best_runs,
+    s.best_sr
+  from public.user_best_scores s
+  left join public.profiles p on p.id = s.user_id
+  where s.mode_key = p_mode
+  order by s.best_runs desc, s.best_sr desc
+  limit 10;
+$$;
+
+grant execute on function public.get_leaderboard(text) to anon, authenticated;
