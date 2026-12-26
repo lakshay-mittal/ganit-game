@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=32" />
+  <link rel="stylesheet" href="/css/style.css?v=36" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -250,7 +250,22 @@
         <div id="result-badge" class="result-badge">SIXER! +6</div>
         <div id="result-commentary" class="result-commentary"></div>
         <div class="trick-box">
-          <div class="trick-label">MENTAL MATH SHORTCUT</div>
+          <div class="trick-coach-row">
+            <div class="mascot-avatar mini" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="32" height="32">
+                <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#10e587" stroke-width="2.5"/>
+                <path d="M14 24 Q32 10 50 24 Z" fill="#00b4ff"/>
+                <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
+                <circle cx="24" cy="33" r="2.6" fill="#0f172a"/>
+                <circle cx="40" cy="33" r="2.6" fill="#0f172a"/>
+                <path d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="trick-label">COACH GANIT — MENTAL MATH SHORTCUT</div>
+              <div id="coach-result-lead" class="coach-result-lead"></div>
+            </div>
+          </div>
           <div id="trick-text" class="trick-text"></div>
         </div>
         <button id="next-ball-btn" class="primary-btn">Next Ball →</button>
@@ -432,8 +447,8 @@
   <script src="/js/supabase-client.js?v=33"></script>
   <script src="/js/audio.js?v=35"></script>
   <script src="/js/fx.js?v=34"></script>
-  <script src="/js/questions.js?v=23"></script>
+  <script src="/js/questions.js?v=36"></script>
   <script src="/js/ai-questions.js?v=21"></script>
-  <script src="/js/game.js?v=34"></script>
+  <script src="/js/game.js?v=36"></script>
 </body>
 </html>

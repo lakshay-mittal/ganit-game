@@ -426,7 +426,27 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
   badge.textContent = badgeText;
   badge.className = `result-badge ${badgeClass}`;
   el("result-commentary").textContent = comm;
-  el("trick-text").textContent = state.currentQ.hint;
+
+  const leadEl = el("coach-result-lead");
+  if (leadEl) {
+    leadEl.textContent = isCorrect
+      ? "Nice timing — here is why this shortcut is so fast:"
+      : "Here is the step-by-step method to crack it next ball:";
+  }
+
+  const parts = String(state.currentQ.hint || "")
+    .split(" | ")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  el("trick-text").innerHTML =
+    parts.length > 1
+      ? `<div class="trick-step-list">${parts
+          .map(
+            (step, idx) =>
+              `<div class="trick-mini-step"><span class="trick-mini-num">${idx + 1}.</span><span>${step}</span></div>`
+          )
+          .join("")}</div>`
+      : parts[0] || "";
 
   showPhase("result");
 

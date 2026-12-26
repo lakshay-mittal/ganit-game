@@ -63,7 +63,7 @@ const tier1ByLevel = {
         category: "VEDIC ×11",
         prompt: `${n} × 11`,
         answer: n * 11,
-        hint: `Put ${a}+${b}=${a + b} between ${a} and ${b} → ${n * 11}`,
+        hint: `Split digits: ${a} _ ${b} | Add them: ${a}+${b}=${a + b} | Drop in middle → ${n * 11}`,
       };
     },
     () => {
@@ -73,7 +73,7 @@ const tier1ByLevel = {
         category: "VEDIC SQUARE",
         prompt: `${n}²`,
         answer: n * n,
-        hint: `${t} × (${t}+1) = ${t * (t + 1)}, append 25 → ${n * n}`,
+        hint: `Tens digit is ${t}: multiply ${t} × (${t}+1) = ${t * (t + 1)} | Always append 25 at the end → ${n * n}`,
       };
     },
     () => {
@@ -83,7 +83,7 @@ const tier1ByLevel = {
         category: "SPEED ×25",
         prompt: `${n} × 25`,
         answer: n * 25,
-        hint: `Divide by 4 & ×100: (${n} ÷ 4) × 100 = ${k * 100}`,
+        hint: `Shortcut: ×25 is the same as ÷4 then ×100 | ${n} ÷ 4 = ${k} → ${k} × 100 = ${n * 25}`,
       };
     },
     () => {
@@ -118,7 +118,7 @@ const tier1ByLevel = {
         category: "VEDIC ×11",
         prompt: `${n} × 11`,
         answer: n * 11,
-        hint: `${a}+${b}=${a + b} (carry 1 left to ${a}) → ${n * 11}`,
+        hint: `Split ${a} _ ${b} and add: ${a}+${b}=${a + b} | Write ${((a + b) % 10)} in middle, carry 1 to ${a} → ${n * 11}`,
       };
     },
     () => {
@@ -129,7 +129,7 @@ const tier1ByLevel = {
         category: "REVERSE SQUARE",
         prompt: `?² = ${sq} (positive ?)`,
         answer: n,
-        hint: `Ends in 25 → unit 5. ${t * (t + 1)} = ${t}×${t + 1} → ${n}`,
+        hint: `Ends in 25, so the root ends in 5 | ${t * (t + 1)} = ${t}×${t + 1} (pick smaller ${t}) → ${n}`,
       };
     },
     () => {
@@ -182,7 +182,7 @@ const tier2ByLevel = {
         category: "VEDIC NIKHILAM",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `Deficits -${d1}, -${d2}. Left: ${a}-${d2}=${a - d2}, Right: ${d1}×${d2}=${String(d1 * d2).padStart(2, "0")} → ${a * b}`,
+        hint: `Deficits from 100: ${a} is -${d1}, ${b} is -${d2} | Left half: cross-subtract ${a} − ${d2} = ${a - d2} | Right half: multiply ${d1} × ${d2} = ${String(d1 * d2).padStart(2, "0")} → ${a * b}`,
       };
     },
     () => {
@@ -194,7 +194,7 @@ const tier2ByLevel = {
         category: "(a−b)(a+b) TRICK",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `Both are ${d} away from ${m}: ${m}² − ${d}² = ${m * m} − ${d * d} = ${a * b}`,
+        hint: `Both are ${d} away from ${m}: (${m}−${d})(${m}+${d}) | Use a²−b²: ${m}² − ${d}² = ${m * m} − ${d * d} | Answer → ${a * b}`,
       };
     },
     () => {
@@ -204,7 +204,7 @@ const tier2ByLevel = {
         category: "18% GST BILL",
         prompt: `Bill ₹${price} + 18% GST = ₹?`,
         answer: price + gst,
-        hint: `10% (${price * 0.1}) + 8% (${price * 0.08}) = ₹${gst} → ₹${price + gst}`,
+        hint: `10% of ₹${price} = ₹${price * 0.1}, 8% = ₹${price * 0.08} | Total GST = ₹${gst} | Add to bill: ₹${price} + ₹${gst} = ₹${price + gst}`,
       };
     },
     () => {
@@ -225,7 +225,7 @@ const tier2ByLevel = {
         category: "VEDIC ×99",
         prompt: `${n} × 99`,
         answer: n * 99,
-        hint: `${n} × 100 − ${n} = ${n * 100} − ${n} = ${n * 99}`,
+        hint: `Multiply by 100 − 1: ${n} × 100 = ${n * 100} | Subtract ${n}: ${n * 100} − ${n} = ${n * 99}`,
       };
     },
     () => {
@@ -252,7 +252,7 @@ const tier2ByLevel = {
         category: "VEDIC NIKHILAM",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `Deficits -${d1}, -${d2}. Left: ${a}-${d2}=${a - d2}, Right: ${d1}×${d2}=${prod} (carry ${Math.floor(prod / 100)}) → ${a * b}`,
+        hint: `Deficits from 100: -${d1} and -${d2} | Left: ${a} − ${d2} = ${a - d2}; Right: ${d1} × ${d2} = ${prod} | Carry ${Math.floor(prod / 100)} left → ${a * b}`,
       };
     },
     () => {
@@ -261,7 +261,7 @@ const tier2ByLevel = {
         category: "SPEED ×15",
         prompt: `${n} × 15`,
         answer: n * 15,
-        hint: `×10 + half: ${n * 10} + ${n * 5} = ${n * 15}`,
+        hint: `×15 = ×10 plus half of that | ${n} × 10 = ${n * 10}, half is ${n * 5} | Add: ${n * 10} + ${n * 5} = ${n * 15}`,
       };
     },
     () => {
@@ -299,7 +299,7 @@ const tier2ByLevel = {
         category: "18% GST BILL",
         prompt: `Bill ₹${price} + 18% GST = ₹?`,
         answer: price + gst,
-        hint: `10% (${price * 0.1}) + 8% (${price * 0.08}) = ₹${gst} → ₹${price + gst}`,
+        hint: `10% of ₹${price} = ₹${price * 0.1}, 8% = ₹${price * 0.08} | Total GST = ₹${gst} | Add to bill: ₹${price} + ₹${gst} = ₹${price + gst}`,
       };
     },
   ],
@@ -311,7 +311,7 @@ const tier2ByLevel = {
         category: "SPEED ×125",
         prompt: `${n} × 125`,
         answer: n * 125,
-        hint: `125 = 1000 ÷ 8: (${n} ÷ 8) × 1000 = ${k * 1000}`,
+        hint: `×125 = ÷8 then ×1000 | ${n} ÷ 8 = ${k} | Multiply by 1000 → ${k * 1000}`,
       };
     },
     () => {
@@ -354,7 +354,7 @@ const tier3ByLevel = {
         category: "VEDIC ABOVE-100",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `Surplus +${d1}, +${d2}. Left: ${a}+${d2}=${a + d2}, Right: ${d1}×${d2}=${String(d1 * d2).padStart(2, "0")} → ${a * b}`,
+        hint: `Surplus above 100: +${d1} and +${d2} | Left: ${a} + ${d2} = ${a + d2} | Right: ${d1} × ${d2} = ${String(d1 * d2).padStart(2, "0")} → ${a * b}`,
       };
     },
     () => {
@@ -367,7 +367,7 @@ const tier3ByLevel = {
         category: "VEDIC SUTRA",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `Same tens (${t}), units sum to 10: ${t}×${t + 1}=${t * (t + 1)}, ${u1}×${u2}=${String(u1 * u2).padStart(2, "0")} → ${a * b}`,
+        hint: `Same tens (${t}), units (${u1}+${u2}=10) | Left: ${t} × (${t}+1) = ${t * (t + 1)} | Right: ${u1} × ${u2} = ${String(u1 * u2).padStart(2, "0")} → ${a * b}`,
       };
     },
     () => {
@@ -393,7 +393,7 @@ const tier3ByLevel = {
         category: "SHAKUNTALA DEVI ∛",
         prompt: `∛${cube.toLocaleString("en-IN")}`,
         answer: k,
-        hint: `Ends in ${last} → unit ${mapUnit[last]}. Lead ${Math.floor(cube / 1000)} is between ${tens}³(${tens ** 3}) & ${tens + 1}³(${(tens + 1) ** 3}) → ${k}`,
+        hint: `Cube ends in ${last} → unit digit is ${mapUnit[last]} | Drop last 3 digits → ${Math.floor(cube / 1000)} is between ${tens}³(${tens ** 3}) & ${tens + 1}³(${(tens + 1) ** 3}) → tens ${tens} | Combine → ${k}`,
       };
     },
     () => {
@@ -404,7 +404,7 @@ const tier3ByLevel = {
         category: "VANDE BHARAT",
         prompt: `Train at ${kmh} km/h. Meters covered in ${sec}s?`,
         answer: mps * sec,
-        hint: `${kmh} × 5/18 = ${mps} m/s. ${mps} × ${sec}s = ${mps * sec} m`,
+        hint: `Convert km/h to m/s using ×5/18: ${kmh} × 5/18 = ${mps} m/s | Multiply by time: ${mps} × ${sec}s = ${mps * sec} m`,
       };
     },
     () => {
@@ -429,7 +429,7 @@ const tier3ByLevel = {
         category: "VEDIC ABOVE-100",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `${a}+${d2}=${a + d2}; ${d1}×${d2}=${prod} (carry ${Math.floor(prod / 100)} left) → ${a * b}`,
+        hint: `Surplus above 100: +${d1} and +${d2} | Left: ${a} + ${d2} = ${a + d2}; Right: ${d1} × ${d2} = ${prod} | Carry ${Math.floor(prod / 100)} left → ${a * b}`,
       };
     },
     () => {
@@ -441,7 +441,7 @@ const tier3ByLevel = {
         category: "3-DIGIT ×11",
         prompt: `${n} × 11`,
         answer: n * 11,
-        hint: `Add neighbors right-to-left with carries: ${n}0 + ${n} = ${n * 11}`,
+        hint: `Split ends (${a} ... ${c}) and add neighbor pairs right-to-left | ${n}0 + ${n} (with carries) = ${n * 11}`,
       };
     },
     () => {
@@ -493,7 +493,7 @@ const tier3ByLevel = {
         category: "VEDIC CROSSWISE",
         prompt: `${a} × ${b}`,
         answer: a * b,
-        hint: `Left: ${a1}×${b1}=${a1 * b1}, Mid: ${cross}, Right: ${a0}×${b0}=${a0 * b0} (carry right-to-left) → ${a * b}`,
+        hint: `Units: ${a0}×${b0}=${a0 * b0} (keep ${ (a0 * b0) % 10 }, carry ${Math.floor((a0 * b0) / 10)}) | Cross: (${a1}×${b0})+(${a0}×${b1}) = ${cross} + carry | Tens: ${a1}×${b1}=${a1 * b1} + carry → ${a * b}`,
       };
     },
     () => {
@@ -508,7 +508,7 @@ const tier3ByLevel = {
         category: "VANDE BHARAT BRIDGE",
         prompt: `${trainLen}m train at ${kmh} km/h crosses ${bridgeLen}m bridge in ?s`,
         answer: sec,
-        hint: `Dist = ${trainLen}+${bridgeLen} = ${totalDist}m. Speed = ${mps} m/s → ${totalDist} ÷ ${mps} = ${sec}s`,
+        hint: `Total distance = ${trainLen}m + ${bridgeLen}m = ${totalDist}m | Speed: ${kmh} × 5/18 = ${mps} m/s | Time = ${totalDist} ÷ ${mps} = ${sec}s`,
       };
     },
     () => {
