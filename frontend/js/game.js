@@ -53,6 +53,7 @@ const state = {
   durationMs: 0,
   remainingMs: 0,
   phase: "start", // start | shot | question | result | summary
+  matchRecorded: false,
 };
 
 // DOM Refs
@@ -104,25 +105,60 @@ function showScreen(name) {
 let pushedMatchHistory = false;
 let pendingPopExit = false;
 
+function getMatchOutcome() {
+  const mode = MODES[state.modeKey];
+  if (!mode) return { won: false, lost: false, isOver: false };
+  const won = mode.target !== null && state.runs >= mode.target;
+  const lost = state.wickets >= mode.wickets || state.ballsFaced >= mode.balls;
+  return { won, lost, isOver: won || lost };
+}
+
+function recordCompletedMatchIfNeeded(won) {
+  if (state.matchRecorded || !window.gplBackend) return Promise.resolve();
+  state.matchRecorded = true;
+  const { sr, acc } = calcRates();
+  return window.gplBackend.recordMatch({
+    modeKey: state.modeKey,
+    runs: state.runs,
+    wickets: state.wickets,
+    ballsFaced: state.ballsFaced,
+    correctCount: state.correctCount,
+    boundaries: state.boundaries,
+    strikeRate: sr,
+    accuracy: acc,
+    won: Boolean(won),
+  });
+}
+
 function performGoHome(fromPopState = false) {
-  if (!fromPopState && pushedMatchHistory) {
-    pushedMatchHistory = false;
-    history.back();
-    return;
-  }
+  const shouldPopHistory = !fromPopState && pushedMatchHistory;
   pushedMatchHistory = false;
   clearInterval(state.timerId);
   screens.game.classList.remove("is-paused");
   if (window.gplFX) window.gplFX.setUrgent(false);
+
+  const outcome = getMatchOutcome();
+  const pendingRecord =
+    state.phase === "result" && outcome.isOver && !state.matchRecorded
+      ? recordCompletedMatchIfNeeded(outcome.won)
+      : Promise.resolve();
+
   state.phase = "start";
   showScreen("start");
-  renderBestScores();
+  pendingRecord.then(() => renderBestScores());
   maybeStartPlatformTour(user ? user.id : "guest");
+
+  if (shouldPopHistory) {
+    history.back();
+  }
 }
 
 function goHome(fromPopState = false) {
-  const inActiveMatch = !screens.game.classList.contains("hidden");
-  if (!inActiveMatch) {
+  const inGameScreen = !screens.game.classList.contains("hidden");
+  const notStartedYet = state.ballsFaced === 0 && state.phase === "shot";
+  const matchEndedOnResult = state.phase === "result" && getMatchOutcome().isOver;
+
+  if (!inGameScreen || notStartedYet || matchEndedOnResult) {
     performGoHome(fromPopState);
     return;
   }
@@ -189,6 +225,7 @@ function startMatch(modeKey) {
   state.streak = 0;
   state.freeHit = false;
   state.ballLog = [];
+  state.matchRecorded = false;
 
   if (!pushedMatchHistory) {
     history.pushState({ screen: "game", mode: modeKey }, "", "#play");
@@ -451,19 +488,15 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
   showPhase("result");
 
   // Check if match ended immediately (target chased, all out, or overs done)
-  const mode = MODES[state.modeKey];
-  const won = mode.target !== null && state.runs >= mode.target;
-  const lost = state.wickets >= mode.wickets || state.ballsFaced >= mode.balls;
+  const { isOver } = getMatchOutcome();
 
-  el("next-ball-btn").textContent = won || lost ? "See Match Summary →" : "Next Ball →";
+  el("next-ball-btn").textContent = isOver ? "See Match Summary →" : "Next Ball →";
 }
 
 function nextStep() {
-  const mode = MODES[state.modeKey];
-  const won = mode.target !== null && state.runs >= mode.target;
-  const lost = state.wickets >= mode.wickets || state.ballsFaced >= mode.balls;
+  const { won, isOver } = getMatchOutcome();
 
-  if (won || lost) {
+  if (isOver) {
     endMatch(won);
   } else {
     showPhase("shot");
@@ -474,19 +507,7 @@ async function endMatch(won) {
   const mode = MODES[state.modeKey];
   const { sr, acc } = calcRates();
 
-  if (window.gplBackend) {
-    await window.gplBackend.recordMatch({
-      modeKey: state.modeKey,
-      runs: state.runs,
-      wickets: state.wickets,
-      ballsFaced: state.ballsFaced,
-      correctCount: state.correctCount,
-      boundaries: state.boundaries,
-      strikeRate: sr,
-      accuracy: acc,
-      won: Boolean(won),
-    });
-  }
+  await recordCompletedMatchIfNeeded(won);
   await renderBestScores();
 
   if (mode.target === null) {
