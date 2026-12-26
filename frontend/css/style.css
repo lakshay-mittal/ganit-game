@@ -1873,3 +1873,20 @@ body.time-urgent::after {
 .sk-rank { width: 24px; }
 .sk-name { flex: 1; max-width: 160px; }
 .sk-score { width: 64px; }
+
+.num-enter {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #10e587 0%, #0cd69f 35%, #06c5cc 70%, #00b4ff 100%);
+  color: #061310;
+  border: none;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(16, 229, 135, 0.24);
+}
+
+@media (pointer: fine) {
+  .num-enter {
+    display: none;
+  }
+}

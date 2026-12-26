@@ -215,9 +215,15 @@ function chooseShot(tier) {
   promptEl.classList.add("pop-in");
 
   const input = el("answer-input");
+  const isTouch =
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    navigator.maxTouchPoints > 0;
+  input.readOnly = isTouch;
   input.value = "";
   showPhase("question");
-  input.focus({ preventScroll: true });
+  if (!isTouch) {
+    input.focus({ preventScroll: true });
+  }
 
   startTimer(cfg.timeMs);
 }
@@ -470,6 +476,10 @@ el("numpad").addEventListener("click", (e) => {
   const btn = e.target.closest(".num-key");
   if (!btn) return;
   const key = btn.dataset.key;
+  if (key === "enter") {
+    submitAnswer();
+    return;
+  }
   const input = el("answer-input");
   if (key === "back") {
     input.value = input.value.slice(0, -1);

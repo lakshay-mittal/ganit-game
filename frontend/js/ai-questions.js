@@ -35,9 +35,9 @@
       `Seed: ${seed}. Generate 12 fresh, non-standard, randomized Indian-context mental math questions for a fast cricket game.`,
       `Return ONLY a JSON array of objects with keys: "tier" (1, 2, or 3), "category" (short uppercase tag), "prompt" (concise question under 65 chars), "answer" (exact integer ONLY, no decimals or units), "hint" (1-line mental math shortcut).`,
       `Include 4 questions per tier:`,
-      `- Tier 1 (10s): quick ×11, missing factors, UPI cashback %, number patterns, tapri bills.`,
-      `- Tier 2 (13s): Vedic Nikhilam, square gaps, GST, cricket run-rate chases, dual % chains.`,
-      `- Tier 3 (16s): cube roots, train m/s, double discounts, mental algebra, tricky multi-step puzzles.`,
+      `- Tier 1 (10s, Easy): quick ×11, missing factors, UPI cashback %, number patterns, tapri bills.`,
+      `- Tier 2 (13s, Medium): Vedic Nikhilam (deficits 6-16), (a-b)(a+b), ×125/×15, 18%/28% GST on non-round bills, ratio splits, 2-step cricket chases.`,
+      `- Tier 3 (16s, Hard but with a crisp 1-line shortcut): 2-digit crosswise multiplication, above-100 with carry, 3-digit ×11 with carries, 5-6 digit cube roots, 4-5 digit square roots, train+bridge crossing, markup+discount profit, batting average boost.`,
       `Vary phrasing every time so no two matches feel alike. Double-check every integer answer!`,
     ].join("\n");
 
