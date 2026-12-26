@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gplGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10e587"/>
+      <stop offset="50%" stop-color="#06c5cc"/>
+      <stop offset="100%" stop-color="#00b4ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#gplGrad)"/>
+  <text
+    x="32"
+    y="40"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-size="22"
+    font-weight="900"
+    letter-spacing="-0.5"
+    fill="#061310"
+    text-anchor="middle"
+  >GPL</text>
+</svg>
