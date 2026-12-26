@@ -12,17 +12,22 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
-create policy "Profiles are viewable by everyone"
+drop policy if exists "Profiles are viewable by everyone" on public.profiles;
+drop policy if exists "Users can view their own profile" on public.profiles;
+create policy "Users can view their own profile"
   on public.profiles for select
-  using (true);
+  using (auth.uid() = id);
 
+drop policy if exists "Users can insert their own profile" on public.profiles;
 create policy "Users can insert their own profile"
   on public.profiles for insert
   with check (auth.uid() = id);
 
+drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile"
   on public.profiles for update
-  using (auth.uid() = id);
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
 
 -- 2. Matches table (every completed innings)
 create table if not exists public.matches (
@@ -42,10 +47,12 @@ create table if not exists public.matches (
 
 alter table public.matches enable row level security;
 
+drop policy if exists "Users can view their own matches" on public.matches;
 create policy "Users can view their own matches"
   on public.matches for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert their own matches" on public.matches;
 create policy "Users can insert their own matches"
   on public.matches for insert
   with check (auth.uid() = user_id);
@@ -62,17 +69,21 @@ create table if not exists public.user_best_scores (
 
 alter table public.user_best_scores enable row level security;
 
+drop policy if exists "Best scores are viewable by everyone" on public.user_best_scores;
 create policy "Best scores are viewable by everyone"
   on public.user_best_scores for select
   using (true);
 
+drop policy if exists "Users can insert their own best scores" on public.user_best_scores;
 create policy "Users can insert their own best scores"
   on public.user_best_scores for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update their own best scores" on public.user_best_scores;
 create policy "Users can update their own best scores"
   on public.user_best_scores for update
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 -- 4. Index for fast leaderboard queries
 create index if not exists idx_user_best_scores_leaderboard
@@ -80,8 +91,10 @@ create index if not exists idx_user_best_scores_leaderboard
 
 -- 5. Role grants for Supabase anon & authenticated API access
 grant usage on schema public to anon, authenticated;
-grant select on public.profiles, public.user_best_scores to anon, authenticated;
-grant insert, update on public.profiles, public.user_best_scores to authenticated;
+revoke select on public.profiles from anon;
+grant select on public.user_best_scores to anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant insert, update on public.user_best_scores to authenticated;
 grant select, insert on public.matches to authenticated;
 
 -- 6. Fast single-round-trip leaderboard RPC
@@ -122,10 +135,12 @@ create table if not exists public.guest_tours (
 
 alter table public.guest_tours enable row level security;
 
+drop policy if exists "Guest tour hashes are readable" on public.guest_tours;
 create policy "Guest tour hashes are readable"
   on public.guest_tours for select
   using (true);
 
+drop policy if exists "Guest tour hashes are insertable" on public.guest_tours;
 create policy "Guest tour hashes are insertable"
   on public.guest_tours for insert
   with check (true);
@@ -157,6 +172,15 @@ declare
 begin
   if v_uid is null then
     raise exception 'Not authenticated';
+  end if;
+
+  if p_runs < 0 or p_balls_faced < 0 or p_wickets < 0 or p_wickets > 3
+     or p_strike_rate < 0 or p_strike_rate > 600
+     or p_accuracy < 0 or p_accuracy > 100
+     or p_runs > (p_balls_faced * 6)
+     or (p_mode_key = 'superover' and (p_balls_faced > 6 or p_runs > 36))
+     or (p_mode_key = 't5' and (p_balls_faced > 30 or p_runs > 180)) then
+    raise exception 'Invalid match metrics';
   end if;
 
   insert into public.matches (
