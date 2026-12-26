@@ -34,6 +34,7 @@
   const LB_CACHE_KEY = "gpl_lb_cache_v1";
   const LB_TTL_MS = 60000;
   const lbMemCache = {};
+  const inFlightLb = new Map();
 
   function readLbCache(modeKey) {
     const mem = lbMemCache[modeKey];
@@ -202,35 +203,60 @@
         return;
       }
 
-      await client.from("matches").insert({
-        user_id: currentUser.id,
-        mode_key: match.modeKey,
-        runs: match.runs,
-        wickets: match.wickets,
-        balls_faced: match.ballsFaced,
-        correct_count: match.correctCount,
-        boundaries: match.boundaries,
-        strike_rate: match.strikeRate,
-        accuracy: match.accuracy,
-        won: match.won,
-      });
+      const persist = async () => {
+        const rpc = await client.rpc("record_match_and_best", {
+          p_mode_key: match.modeKey,
+          p_runs: match.runs,
+          p_wickets: match.wickets,
+          p_balls_faced: match.ballsFaced,
+          p_correct_count: match.correctCount,
+          p_boundaries: match.boundaries,
+          p_strike_rate: match.strikeRate,
+          p_accuracy: match.accuracy,
+          p_won: match.won,
+        });
+        if (!rpc.error) return;
 
-      const { data: existing } = await client
-        .from("user_best_scores")
-        .select("best_runs, best_sr")
-        .eq("user_id", currentUser.id)
-        .eq("mode_key", match.modeKey)
-        .maybeSingle();
-
-      if (!existing || match.runs > existing.best_runs) {
-        await client.from("user_best_scores").upsert({
+        // Fallback if atomic RPC is not deployed yet
+        await client.from("matches").insert({
           user_id: currentUser.id,
           mode_key: match.modeKey,
-          best_runs: match.runs,
-          best_sr: match.strikeRate,
-          updated_at: new Date().toISOString(),
+          runs: match.runs,
+          wickets: match.wickets,
+          balls_faced: match.ballsFaced,
+          correct_count: match.correctCount,
+          boundaries: match.boundaries,
+          strike_rate: match.strikeRate,
+          accuracy: match.accuracy,
+          won: match.won,
         });
+
+        const { data: existing } = await client
+          .from("user_best_scores")
+          .select("best_runs, best_sr")
+          .eq("user_id", currentUser.id)
+          .eq("mode_key", match.modeKey)
+          .maybeSingle();
+
+        if (!existing || match.runs > existing.best_runs) {
+          await client.from("user_best_scores").upsert({
+            user_id: currentUser.id,
+            mode_key: match.modeKey,
+            best_runs: match.runs,
+            best_sr: match.strikeRate,
+            updated_at: new Date().toISOString(),
+          });
+        }
+      };
+
+      try {
+        await persist();
+      } catch {
+        // Single retry for transient network/429 spikes
+        await new Promise((r) => setTimeout(r, 400));
+        await persist().catch(() => {});
       }
+      writeLocalBest(match.modeKey, match.runs);
       invalidateLbCache(match.modeKey);
     },
 
@@ -250,59 +276,85 @@
 
     async getLeaderboard(modeKey) {
       if (!client) return [];
+      if (inFlightLb.has(modeKey)) return inFlightLb.get(modeKey);
 
       const mapRows = (rows, nameMap = {}) =>
         rows.map((r, idx) => ({
           rank: idx + 1,
-          userId: r.user_id,
-          name: r.display_name || nameMap[r.user_id] || "Player",
-          runs: r.best_runs,
-          sr: r.best_sr,
-          isMe: Boolean(currentUser && r.user_id === currentUser.id),
+          userId: r.user_id || r.userId,
+          name: r.display_name || r.name || nameMap[r.user_id] || "Player",
+          runs: r.best_runs ?? r.runs,
+          sr: r.best_sr ?? r.sr,
+          isMe: Boolean(currentUser && (r.user_id || r.userId) === currentUser.id),
         }));
 
-      // Fast path: single-round-trip SQL RPC if deployed
-      const rpcRes = await client.rpc("get_leaderboard", { p_mode: modeKey });
-      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
-        const mapped = mapRows(rpcRes.data);
+      const task = (async () => {
+        // 1. Primary: Vercel Edge-cached endpoint (absorbs 1,000+ concurrent reads)
+        try {
+          const edgeRes = await fetch(
+            `/api/leaderboard?mode=${encodeURIComponent(modeKey)}`,
+            { signal: AbortSignal.timeout(4500) }
+          );
+          if (edgeRes.ok) {
+            const payload = await edgeRes.json();
+            if (Array.isArray(payload?.rows)) {
+              const mapped = mapRows(payload.rows);
+              writeLbCache(modeKey, mapped);
+              return mapped;
+            }
+          }
+        } catch {}
+
+        // 2. Fallback: direct Supabase RPC
+        const rpcRes = await client.rpc("get_leaderboard", { p_mode: modeKey });
+        if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+          const mapped = mapRows(rpcRes.data);
+          writeLbCache(modeKey, mapped);
+          return mapped;
+        }
+
+        // 3. Fallback: 2-step REST query
+        const { data: scores, error } = await client
+          .from("user_best_scores")
+          .select("user_id, best_runs, best_sr")
+          .eq("mode_key", modeKey)
+          .order("best_runs", { ascending: false })
+          .order("best_sr", { ascending: false })
+          .limit(10);
+
+        if (error) {
+          console.error("Leaderboard scores error:", error);
+          throw new Error(error.message || "Failed to load scores");
+        }
+        if (!scores || !scores.length) {
+          writeLbCache(modeKey, []);
+          return [];
+        }
+
+        const userIds = scores.map((s) => s.user_id);
+        const { data: profiles, error: profErr } = await client
+          .from("profiles")
+          .select("id, display_name")
+          .in("id", userIds);
+
+        if (profErr) console.warn("Leaderboard profiles warning:", profErr);
+
+        const nameMap = {};
+        (profiles || []).forEach((p) => {
+          nameMap[p.id] = p.display_name || "Player";
+        });
+
+        const mapped = mapRows(scores, nameMap);
         writeLbCache(modeKey, mapped);
         return mapped;
+      })();
+
+      inFlightLb.set(modeKey, task);
+      try {
+        return await task;
+      } finally {
+        inFlightLb.delete(modeKey);
       }
-
-      // Fallback: 2-step query
-      const { data: scores, error } = await client
-        .from("user_best_scores")
-        .select("user_id, best_runs, best_sr")
-        .eq("mode_key", modeKey)
-        .order("best_runs", { ascending: false })
-        .order("best_sr", { ascending: false })
-        .limit(10);
-
-      if (error) {
-        console.error("Leaderboard scores error:", error);
-        throw new Error(error.message || "Failed to load scores");
-      }
-      if (!scores || !scores.length) {
-        writeLbCache(modeKey, []);
-        return [];
-      }
-
-      const userIds = scores.map((s) => s.user_id);
-      const { data: profiles, error: profErr } = await client
-        .from("profiles")
-        .select("id, display_name")
-        .in("id", userIds);
-
-      if (profErr) console.warn("Leaderboard profiles warning:", profErr);
-
-      const nameMap = {};
-      (profiles || []).forEach((p) => {
-        nameMap[p.id] = p.display_name || "Player";
-      });
-
-      const mapped = mapRows(scores, nameMap);
-      writeLbCache(modeKey, mapped);
-      return mapped;
     },
 
     async hasCompletedTour() {

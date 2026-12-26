@@ -33,10 +33,14 @@ module.exports = async function handler(req, res) {
 
     const r = await fetch(
       `${url}/rest/v1/guest_tours?ip_hash=eq.${encodeURIComponent(ipHash)}&select=ip_hash&limit=1`,
-      { headers }
+      { headers, signal: AbortSignal.timeout(4000) }
     );
     const rows = r.ok ? await r.json() : [];
-    return res.status(200).json({ completed: Array.isArray(rows) && rows.length > 0 });
+    const completed = Array.isArray(rows) && rows.length > 0;
+    if (completed) {
+      res.setHeader("Cache-Control", "private, max-age=3600");
+    }
+    return res.status(200).json({ completed });
   } catch {
     return res.status(200).json({ completed: false });
   }

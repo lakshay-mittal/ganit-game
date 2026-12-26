@@ -131,3 +131,52 @@ create policy "Guest tour hashes are insertable"
   with check (true);
 
 grant select, insert on public.guest_tours to anon, authenticated;
+
+-- 8. High-concurrency optimizations: atomic match+best upsert & match history index
+create index if not exists idx_matches_user_played
+  on public.matches (user_id, played_at desc);
+
+create or replace function public.record_match_and_best(
+  p_mode_key text,
+  p_runs integer,
+  p_wickets integer,
+  p_balls_faced integer,
+  p_correct_count integer,
+  p_boundaries integer,
+  p_strike_rate integer,
+  p_accuracy integer,
+  p_won boolean
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  insert into public.matches (
+    user_id, mode_key, runs, wickets, balls_faced,
+    correct_count, boundaries, strike_rate, accuracy, won
+  ) values (
+    v_uid, p_mode_key, p_runs, p_wickets, p_balls_faced,
+    p_correct_count, p_boundaries, p_strike_rate, p_accuracy, p_won
+  );
+
+  insert into public.user_best_scores (user_id, mode_key, best_runs, best_sr, updated_at)
+  values (v_uid, p_mode_key, p_runs, p_strike_rate, now())
+  on conflict (user_id, mode_key) do update
+    set best_runs = greatest(public.user_best_scores.best_runs, excluded.best_runs),
+        best_sr = case
+          when excluded.best_runs > public.user_best_scores.best_runs then excluded.best_sr
+          else public.user_best_scores.best_sr
+        end,
+        updated_at = now();
+end;
+$$;
+
+grant execute on function public.record_match_and_best(text, integer, integer, integer, integer, integer, integer, integer, boolean) to authenticated;
