@@ -1107,17 +1107,25 @@ el("signout-btn").addEventListener("click", async () => {
   closeAuthModal();
 });
 
-function renderLeaderboardRows(rows) {
+function leaderboardRowsKey(rows) {
+  return (rows || [])
+    .slice(0, 10)
+    .map((r, idx) => `${Number(r.rank) || idx + 1}:${r.userId || ""}:${r.name || ""}:${Number(r.runs) || 0}:${r.isMe ? 1 : 0}`)
+    .join("|");
+}
+
+function renderLeaderboardRows(rows, animate = true) {
   const body = el("leaderboard-body");
   if (!rows.length) {
     body.innerHTML = `<div class="lb-empty">No scores recorded for this mode yet. Be the first!</div>`;
     return;
   }
+  const animClass = animate ? "stagger-in" : "";
   body.innerHTML = rows
     .slice(0, 10)
     .map(
       (r, idx) => `
-      <div class="lb-row stagger-in ${r.isMe ? "me" : ""}" style="--row-i: ${idx};">
+      <div class="lb-row ${animClass} ${r.isMe ? "me" : ""}" style="--row-i: ${idx};">
         <span class="lb-rank">#${Number(r.rank) || idx + 1}</span>
         <span class="lb-name">${escapeHtml(r.name)}${r.isMe ? " (You)" : ""}</span>
         <span class="lb-score">${Number(r.runs) || 0} runs</span>
@@ -1149,8 +1157,9 @@ async function loadLeaderboard(modeKey) {
   }
 
   const cached = window.gplBackend.getCachedLeaderboard(modeKey);
+  const cachedKey = cached ? leaderboardRowsKey(cached.rows) : null;
   if (cached) {
-    renderLeaderboardRows(cached.rows);
+    renderLeaderboardRows(cached.rows, true);
     if (cached.fresh) return;
   } else {
     renderLeaderboardSkeleton();
@@ -1159,9 +1168,9 @@ async function loadLeaderboard(modeKey) {
   try {
     const rows = await window.gplBackend.getLeaderboard(modeKey);
     const activeMode = document.querySelector(".lb-tab.active")?.dataset.mode || modeKey;
-    if (activeMode === modeKey) {
-      renderLeaderboardRows(rows);
-    }
+    if (activeMode !== modeKey) return;
+    if (cached && leaderboardRowsKey(rows) === cachedKey) return;
+    renderLeaderboardRows(rows, !cached);
   } catch (err) {
     if (!cached) {
       body.innerHTML = `<div class="lb-empty">Could not load leaderboard: ${escapeHtml(err.message)}</div>`;
