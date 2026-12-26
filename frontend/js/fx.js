@@ -108,19 +108,17 @@
         }
       }
 
-      // Draw leather ball
+      // Draw leather ball (same Indigo/Cobalt hue family)
       ctx.save();
       ctx.globalAlpha = Math.max(0, b.alpha);
-      ctx.fillStyle = "#e63946";
-      ctx.shadowColor = b.trailColor;
-      ctx.shadowBlur = 16;
+      ctx.fillStyle = "#4f46e5";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
 
       // White seam highlight
-      ctx.strokeStyle = "#fdf8ef";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "#eef2ff";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius * 0.65, -0.5, 1.3);
       ctx.stroke();
@@ -173,8 +171,6 @@
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.alpha);
       ctx.fillStyle = p.color;
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = p.glow;
       ctx.beginPath();
       ctx.arc(p.x, p.y, Math.max(0.8, p.size), 0, Math.PI * 2);
       ctx.fill();
@@ -318,8 +314,8 @@
       const cx = w * 0.5;
       const cy = h * 0.45;
       emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.48, 7);
-      emitRing(cx, cy, "#2563eb", Math.min(w, h) * 0.32, 4);
-      emitParticles(cx, cy, ["#4f46e5", "#2563eb", "#0d9488", "#0284c7"], 65, 3.5, 11, 0.14);
+      emitRing(cx, cy, "#6366f1", Math.min(w, h) * 0.32, 4);
+      emitParticles(cx, cy, ["#4f46e5", "#6366f1", "#4338ca", "#818cf8"], 56, 3.5, 11, 0.14);
       emitStreaks("#4f46e5", 18);
       // Soaring parabolic sixer trajectory
       launchBall({
@@ -340,9 +336,9 @@
     burstFour() {
       const cx = w * 0.5;
       const cy = h * 0.48;
-      emitRing(cx, cy, "#0284c7", Math.min(w, h) * 0.36, 5);
-      emitParticles(cx, cy, ["#0284c7", "#2563eb", "#0d9488"], 40, 3, 9, 0.12);
-      emitStreaks("#0284c7", 12);
+      emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.36, 5);
+      emitParticles(cx, cy, ["#4f46e5", "#6366f1", "#818cf8"], 36, 3, 9, 0.12);
+      emitStreaks("#4f46e5", 12);
       // Fast turf-skimming boundary drive
       launchBall({
         x: w * 0.12,
@@ -351,7 +347,7 @@
         vy: -h * 0.003,
         gravity: h * 0.00012,
         radius: 9,
-        trailColor: "#0284c7",
+        trailColor: "#4f46e5",
         maxTrail: 18,
         decay: 0.007,
       });
@@ -362,8 +358,8 @@
     burstRun(runs) {
       const cx = w * 0.5;
       const cy = h * 0.48;
-      emitRing(cx, cy, "#2ec476", Math.min(w, h) * 0.24, 4);
-      emitParticles(cx, cy, ["#2ec476", "#fdf8ef"], 20, 2.5, 6.5, 0.1);
+      emitRing(cx, cy, "#4f46e5", Math.min(w, h) * 0.24, 4);
+      emitParticles(cx, cy, ["#4f46e5", "#6366f1", "#818cf8"], 18, 2.5, 6.5, 0.1);
       // Smooth infield lob
       launchBall({
         x: w * 0.25,
@@ -372,7 +368,7 @@
         vy: -h * 0.0085,
         gravity: h * 0.00022,
         radius: 8,
-        trailColor: "#2ec476",
+        trailColor: "#4f46e5",
         maxTrail: 14,
         decay: 0.009,
       });
@@ -498,11 +494,11 @@
     ctx.lineTo(0, 30);
     ctx.stroke();
 
-    // Fused stitched cricket ball orbiting gently beside the sweet spot
+    // Fused stitched cricket ball orbiting gently beside the sweet spot (same Indigo hue)
     const bx = 26 + Math.cos(t * 0.008 + m.phase) * 5;
     const by = 4 + Math.sin(t * 0.008 + m.phase) * 5;
-    ctx.strokeStyle = "rgba(220, 38, 38, 0.34)";
-    ctx.fillStyle = "rgba(220, 38, 38, 0.12)";
+    ctx.strokeStyle = "rgba(79, 70, 229, 0.34)";
+    ctx.fillStyle = "rgba(79, 70, 229, 0.12)";
     ctx.beginPath();
     ctx.arc(bx, by, 14, 0, Math.PI * 2);
     ctx.fill();
@@ -549,8 +545,8 @@
         a.p = (a.p + a.sp) % 1;
         const pt = quadPoint(a.p, a.x0, a.y0, a.cx, a.cy, a.x1, a.y1);
         ctx.save();
-        ctx.fillStyle = "rgba(220, 38, 38, 0.42)";
-        ctx.strokeStyle = "rgba(220, 38, 38, 0.65)";
+        ctx.fillStyle = "rgba(79, 70, 229, 0.42)";
+        ctx.strokeStyle = "rgba(79, 70, 229, 0.65)";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);

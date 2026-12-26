@@ -208,24 +208,28 @@ function startTimer(durationMs) {
   clearInterval(state.timerId);
   state.startTime = performance.now();
   const bar = el("timer-bar");
+  const urgencyEl = el("timer-urgency");
   bar.classList.remove("urgent");
+  if (urgencyEl) urgencyEl.classList.add("hidden");
   if (window.gplFX) window.gplFX.setUrgent(false);
-  bar.style.width = "100%";
+  bar.style.transform = "scaleX(1)";
 
   state.timerId = setInterval(() => {
     const elapsed = performance.now() - state.startTime;
     const pct = Math.max(0, 100 - (elapsed / durationMs) * 100);
-    bar.style.width = `${pct}%`;
+    bar.style.transform = `scaleX(${pct / 100})`;
     if (pct < 30) {
       bar.classList.add("urgent");
+      if (urgencyEl) urgencyEl.classList.remove("hidden");
       if (window.gplFX) window.gplFX.setUrgent(true);
     }
     if (elapsed >= durationMs) {
       clearInterval(state.timerId);
+      if (urgencyEl) urgencyEl.classList.add("hidden");
       if (window.gplFX) window.gplFX.setUrgent(false);
       handleBallOutcome(false, true, elapsed);
     }
-  }, 50);
+  }, 40);
 }
 
 function submitAnswer() {
@@ -234,6 +238,8 @@ function submitAnswer() {
   if (!raw) return;
 
   clearInterval(state.timerId);
+  const urgencyEl = el("timer-urgency");
+  if (urgencyEl) urgencyEl.classList.add("hidden");
   if (window.gplFX) window.gplFX.setUrgent(false);
   const elapsed = performance.now() - state.startTime;
   const userAns = Number(raw);
