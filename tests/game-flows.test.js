@@ -139,6 +139,11 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
     );
   });
 
+  it("pops Tricks modal from trigger origin and prevents ArrowRight from closing on last page", () => {
+    assert.ok(gameCode.includes("popModalFromOrigin(modal, e?.currentTarget)"));
+    assert.ok(gameCode.includes('e.key === "ArrowRight") stepTrick(1, { allowCloseOnEnd: false })'));
+  });
+
   it("initializes audio.js and supabase-client.js cleanly without browser globals", () => {
     const audioCode = read("frontend/js/audio.js");
     const audioSandbox = {

@@ -947,13 +947,29 @@ function updateTrickDeck() {
   }
 }
 
-function openTricksModal() {
+function popModalFromOrigin(modal, triggerEl) {
+  const card = modal?.querySelector(".modal-card");
+  if (!card || !triggerEl?.getBoundingClientRect) return;
+  const r = triggerEl.getBoundingClientRect();
+  const ox = Math.round(r.left + r.width / 2 - window.innerWidth / 2);
+  const oy = Math.round(r.top + r.height / 2 - window.innerHeight / 2);
+  card.style.setProperty("--ox", `${ox}px`);
+  card.style.setProperty("--oy", `${oy}px`);
+  card.classList.remove("pop-from-origin");
+  void card.offsetWidth;
+  card.classList.add("pop-from-origin");
+}
+
+function openTricksModal(e) {
   if (!screens.game.classList.contains("hidden") && state.phase === "question") return;
   trickIndex = 0;
   buildTrickTrack();
   updateTrickDeck();
   const modal = el("tricks-modal");
-  if (modal) modal.classList.remove("hidden");
+  if (modal) {
+    popModalFromOrigin(modal, e?.currentTarget);
+    modal.classList.remove("hidden");
+  }
 }
 
 function closeTricksModal() {
@@ -961,10 +977,10 @@ function closeTricksModal() {
   if (modal) modal.classList.add("hidden");
 }
 
-function stepTrick(delta) {
+function stepTrick(delta, { allowCloseOnEnd = true } = {}) {
   if (delta < 0 && trickIndex === 0) return;
   if (delta > 0 && trickIndex === TRICKS_DATA.length - 1) {
-    closeTricksModal();
+    if (allowCloseOnEnd) closeTricksModal();
     return;
   }
   trickIndex += delta;
@@ -1055,8 +1071,8 @@ el("trick-stage")?.addEventListener(
 document.addEventListener("keydown", (e) => {
   const modal = el("tricks-modal");
   if (!modal || modal.classList.contains("hidden")) return;
-  if (e.key === "ArrowRight") stepTrick(1);
-  if (e.key === "ArrowLeft") stepTrick(-1);
+  if (e.key === "ArrowRight") stepTrick(1, { allowCloseOnEnd: false });
+  if (e.key === "ArrowLeft") stepTrick(-1, { allowCloseOnEnd: false });
   if (e.key === "Escape") closeTricksModal();
 });
 
@@ -1483,17 +1499,7 @@ async function loadLeaderboard(modeKey) {
 
 el("leaderboard-btn").addEventListener("click", (e) => {
   const modal = el("leaderboard-modal");
-  const card = modal?.querySelector(".modal-card");
-  if (card && e.currentTarget) {
-    const r = e.currentTarget.getBoundingClientRect();
-    const ox = Math.round(r.left + r.width / 2 - window.innerWidth / 2);
-    const oy = Math.round(r.top + r.height / 2 - window.innerHeight / 2);
-    card.style.setProperty("--ox", `${ox}px`);
-    card.style.setProperty("--oy", `${oy}px`);
-    card.classList.remove("pop-from-origin");
-    void card.offsetWidth;
-    card.classList.add("pop-from-origin");
-  }
+  popModalFromOrigin(modal, e.currentTarget);
   modal.classList.remove("hidden");
   const activeTab = document.querySelector(".lb-tab.active");
   loadLeaderboard(activeTab ? activeTab.dataset.mode : "t5");
