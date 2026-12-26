@@ -455,18 +455,23 @@ const tier3ByLevel = {
         category: "SHAKUNTALA DEVI ∛",
         prompt: `∛${cube.toLocaleString("en-IN")}`,
         answer: k,
-        hint: `Ends in ${last} → unit ${mapUnit[last]}. Lead ${Math.floor(cube / 1000)} between ${tens}³ & ${tens + 1}³ → ${k}`,
+        hint: `Ends in ${last} → unit digit is ${mapUnit[last]} | Drop last 3 digits → ${Math.floor(cube / 1000)} is between ${tens}³(${tens ** 3}) & ${tens + 1}³(${(tens + 1) ** 3}) → tens ${tens} | Combine → ${k}`,
       };
     },
     () => {
       const k = pick([44, 48, 52, 56, 64, 68, 72, 76, 84, 88, 92, 96]);
       const sq = k * k;
-      const low = Math.floor(k / 10) * 10;
+      const tens = Math.floor(k / 10);
+      const mid = tens * 10 + 5;
+      const lead = Math.floor(sq / 100);
+      const pairMap = { 4: [2, 8], 6: [4, 6] };
+      const [u1, u2] = pairMap[sq % 10] || [k % 10, k % 10];
+      const cmpWord = sq < mid * mid ? "smaller" : "larger";
       return {
         category: "FAST √ROOT",
         prompt: `√${sq.toLocaleString("en-IN")}`,
         answer: k,
-        hint: `Between ${low}²(${low * low}) & ${low + 10}²(${(low + 10) ** 2}), ends in ${sq % 10} → ${k}`,
+        hint: `Ends in ${sq % 10} → unit digit is ${u1} or ${u2} | Drop last 2 digits (${lead}): between ${tens}²(${tens * tens}) & ${tens + 1}²(${(tens + 1) ** 2}) → tens ${tens} | Midpoint ${mid}² = ${mid * mid}; ${sq.toLocaleString("en-IN")} is ${cmpWord} → pick ${k % 10} → ${k}`,
       };
     },
     () => {

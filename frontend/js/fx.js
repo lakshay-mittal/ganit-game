@@ -781,6 +781,14 @@
       };
     },
 
+    burstVictory() {
+      // Minimal, classy dual-side party popper burst
+      const palette = ["#10e587", "#fbbf24", "#60a5fa", "#f5f7fa"];
+      emitParticles(w * 0.16, h * 0.62, palette, 16, 2.5, 8.5, 0.14);
+      emitParticles(w * 0.84, h * 0.62, palette, 16, 2.5, 8.5, 0.14);
+      emitRing(w * 0.5, h * 0.38, "#10e587", Math.min(w, h) * 0.36, 4);
+    },
+
     setUrgent(isUrgent) {
       document.body.classList.toggle("time-urgent", Boolean(isUrgent));
     },

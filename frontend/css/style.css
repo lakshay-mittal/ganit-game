@@ -867,10 +867,65 @@ code,
   padding: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 36px);
 }
 
+.summary-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.summary-stickman {
+  display: grid;
+  place-items: center;
+}
+
+.stickman-svg.victory .trophy-group {
+  animation: trophyFloat 2.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.stickman-svg.defeat {
+  animation: stickBreathe 2.6s ease-in-out infinite;
+}
+
+@keyframes trophyFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes stickBreathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.summary-quote {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
 .summary-verdict {
-  font-size: clamp(1.65rem, 3.4vw, 2.6rem);
+  font-size: clamp(1.65rem, 3.4vw, 2.5rem);
   font-weight: 900;
   margin-bottom: 8px;
+}
+
+.summary-verdict.win {
+  color: #10e587;
+  text-shadow: 0 0 24px rgba(16, 229, 135, 0.25);
+}
+
+.summary-verdict.loss {
+  color: #fbbf24;
+}
+
+.summary-screen.is-victory {
+  border-color: rgba(16, 229, 135, 0.28);
 }
 
 .summary-sub {

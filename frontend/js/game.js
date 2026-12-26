@@ -559,6 +559,42 @@ function nextStep() {
   }
 }
 
+function renderSummaryStickman(isVictory) {
+  if (isVictory) {
+    return `
+      <svg viewBox="0 0 120 110" width="96" height="88" class="stickman-svg victory">
+        <!-- Golden Trophy Cup -->
+        <g class="trophy-group">
+          <path d="M48 16 H72 L69 32 C68 38 64 41 60 41 C56 41 52 38 51 32 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.8"/>
+          <path d="M48 19 C42 19 41 28 48 29" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+          <path d="M72 19 C78 19 79 28 72 29" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+          <line x1="60" y1="41" x2="60" y2="48" stroke="#f59e0b" stroke-width="2.5"/>
+          <rect x="52" y="48" width="16" height="4" rx="2" fill="#f59e0b"/>
+        </g>
+        <!-- Celebrating Stick Batsman -->
+        <circle cx="60" cy="56" r="8" fill="#10e587" stroke="#f5f7fa" stroke-width="2.2"/>
+        <line x1="60" y1="64" x2="60" y2="85" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+        <path d="M60 70 L45 55 L50 32" fill="none" stroke="#10e587" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M60 70 L75 55 L70 32" fill="none" stroke="#10e587" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M60 85 L48 103" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+        <path d="M60 85 L72 103" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+      </svg>`;
+  }
+  return `
+    <svg viewBox="0 0 120 110" width="96" height="88" class="stickman-svg defeat">
+      <!-- Determined Stick Batsman with Bat -->
+      <circle cx="56" cy="40" r="8" fill="#60a5fa" stroke="#f5f7fa" stroke-width="2.2"/>
+      <line x1="56" y1="48" x2="56" y2="75" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+      <!-- Waving / reassuring hand -->
+      <path d="M56 56 L38 48 L32 36" fill="none" stroke="#60a5fa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Bat resting at side -->
+      <path d="M56 56 L72 68" fill="none" stroke="#f5f7fa" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="72" y1="68" x2="78" y2="100" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M56 75 L46 102" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 75 L66 102" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+    </svg>`;
+}
+
 async function endMatch(won) {
   const mode = MODES[state.modeKey];
   const { sr, acc } = calcRates();
@@ -566,15 +602,34 @@ async function endMatch(won) {
   await recordCompletedMatchIfNeeded(won);
   await renderBestScores();
 
+  const isVictory = mode.target === null ? state.runs > 0 : Boolean(won);
+  const verdictEl = el("summary-verdict");
+  const subEl = el("summary-sub");
+  const stickEl = el("summary-stickman");
+  const quoteEl = el("summary-quote");
+  const screenEl = screens.summary;
+
+  screenEl.classList.toggle("is-victory", isVictory);
+  screenEl.classList.toggle("is-defeat", !isVictory);
+  verdictEl.classList.toggle("win", isVictory);
+  verdictEl.classList.toggle("loss", !isVictory);
+
+  if (stickEl) stickEl.innerHTML = renderSummaryStickman(isVictory);
+
   if (mode.target === null) {
-    el("summary-verdict").textContent = "INNINGS COMPLETE";
-    el("summary-sub").textContent = `You scored ${state.runs} runs in ${state.ballsFaced} balls.`;
+    verdictEl.textContent = "INNINGS COMPLETE";
+    subEl.textContent = `You scored ${state.runs} runs in ${state.ballsFaced} balls.`;
+    if (quoteEl) quoteEl.textContent = isVictory
+      ? "Solid innings! Ready for the next chase?"
+      : "Warming up at the nets — let's go again!";
   } else if (won) {
-    el("summary-verdict").textContent = "VICTORY";
-    el("summary-sub").textContent = `Chased ${mode.target} with ${mode.wickets - state.wickets} wicket(s) in hand!`;
+    verdictEl.textContent = "VICTORY";
+    subEl.textContent = `Chased ${mode.target} with ${mode.wickets - state.wickets} wicket(s) in hand!`;
+    if (quoteEl) quoteEl.textContent = "Champion knock! That trophy is yours!";
   } else {
-    el("summary-verdict").textContent = "INNINGS OVER";
-    el("summary-sub").textContent = `Fell ${mode.target - state.runs} run(s) short of ${mode.target}.`;
+    verdictEl.textContent = "BETTER LUCK NEXT TIME";
+    subEl.textContent = `Fell ${mode.target - state.runs} run(s) short of ${mode.target}.`;
+    if (quoteEl) quoteEl.textContent = "I'll be back soon — don't worry, we'll chase it next over!";
   }
 
   el("sum-runs").textContent = state.runs;
@@ -583,6 +638,14 @@ async function endMatch(won) {
   el("sum-sixes").textContent = state.boundaries;
 
   showScreen("summary");
+
+  if (isVictory) {
+    if (window.haptic) window.haptic("win");
+    if (window.soundFX) window.soundFX.six();
+    if (window.gplFX?.burstVictory) window.gplFX.burstVictory();
+  } else {
+    if (window.haptic) window.haptic("out");
+  }
 }
 
 // --- Event Listeners ---
