@@ -24,8 +24,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=43" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css?v=44" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -87,11 +87,10 @@
 
     <!-- Start / Mode Selection Screen -->
     <section id="start-screen" class="card start-screen">
-      <div class="hero-tag">DESI MENTAL MATH CRICKET</div>
-      <h2>Step up to the crease.<br /><span>Calculate at 150 km/h.</span></h2>
+      <h2>Step up to the crease. Calculate at 150 km/h.</h2>
       <p class="hero-desc">
         Chase targets using Vedic sutras, ₹ GST &amp; Crore math, Train speeds, and Shakuntala Devi cube roots.
-        Answer fast for boundaries. Miss or time out, and your stumps go flying!
+        Answer fast for boundaries. Miss or time out, and your stumps go flying.
       </p>
 
       <div class="mode-grid">
@@ -152,40 +151,35 @@
 
       <!-- Scroll-Triggered Vedic Math × Cricket Fusion Showcase -->
       <div id="vedic-cricket-showcase" class="fusion-showcase">
-        <div class="fusion-header reveal-on-scroll">
-          <span class="fusion-kicker">THE FUSION</span>
-          <h3>Where Ancient Sutras Meet T20 Tempo</h3>
-          <div class="fusion-pitch-track" aria-hidden="true">
-            <div id="fusion-pitch-fill" class="fusion-pitch-fill"></div>
-            <div id="fusion-pitch-ball" class="fusion-pitch-ball"></div>
-          </div>
+        <div class="fusion-header">
+          <h3>How Vedic maths meets cricket</h3>
         </div>
 
         <div class="fusion-grid">
-          <article class="fusion-card reveal-on-scroll" style="--reveal-d: 0ms;">
-            <div class="fusion-step">01 • READ THE DELIVERY</div>
-            <h4>Vedic Sutras at 150 km/h</h4>
+          <article class="fusion-card">
+            <div class="fusion-step">01 • Read the delivery</div>
+            <h4>Vedic sutras at speed</h4>
             <p>Spot the pattern like picking a bowler's grip — cross-subtract near 100 or split ×11 in under 3 seconds.</p>
             <div class="fusion-formula">94 × 97 → 91 | 18</div>
           </article>
 
-          <article class="fusion-card reveal-on-scroll" style="--reveal-d: 90ms;">
-            <div class="fusion-step">02 • PICK YOUR SHOT</div>
-            <h4>Risk, Timing &amp; Boundaries</h4>
-            <p>Rotate strike with quick singles, pierce the gap for 4s, or take on cube roots &amp; crosswise math for 6.</p>
+          <article class="fusion-card">
+            <div class="fusion-step">02 • Pick your shot</div>
+            <h4>Risk, timing and boundaries</h4>
+            <p>Rotate strike with quick singles, pierce the gap for 4s, or take on cube roots and crosswise math for 6.</p>
             <div class="fusion-formula">1–2 Runs • 4 Runs • 6 Runs</div>
           </article>
 
-          <article class="fusion-card reveal-on-scroll" style="--reveal-d: 180ms;">
-            <div class="fusion-step">03 • BUILD MOMENTUM</div>
-            <h4>3-Streak Unlocks a Free Hit</h4>
+          <article class="fusion-card">
+            <div class="fusion-step">03 • Build momentum</div>
+            <h4>3-streak unlocks a Free Hit</h4>
             <p>String three clean strikes together to protect your stumps on the next delivery and swing without fear.</p>
             <div class="fusion-formula">3× Streak → Free Hit</div>
           </article>
         </div>
 
-        <button id="scroll-play-btn" class="secondary-btn fusion-cta reveal-on-scroll" type="button">
-          Step Up to the Crease ↑
+        <button id="scroll-play-btn" class="secondary-btn fusion-cta" type="button">
+          Back to modes
         </button>
       </div>
     </section>
@@ -201,22 +195,22 @@
             <span id="overs-display" class="overs-tag">(0.0 ov)</span>
           </div>
           <div class="target-box" id="target-box">
-            <div class="stat-label">TARGET</div>
+            <div class="stat-label">Target</div>
             <div id="target-display" class="stat-val">95</div>
           </div>
         </div>
 
         <div class="score-stats">
           <div class="stat-pill">
-            <span class="stat-label">NEED</span>
+            <span class="stat-label">Need</span>
             <span id="need-display" class="stat-val">--</span>
           </div>
           <div class="stat-pill">
-            <span class="stat-label">STRIKE RATE</span>
+            <span class="stat-label">Strike rate</span>
             <span id="sr-display" class="stat-val">0</span>
           </div>
           <div class="stat-pill">
-            <span class="stat-label">STREAK</span>
+            <span class="stat-label">Streak</span>
             <span id="streak-display" class="stat-val">0</span>
           </div>
         </div>
@@ -235,29 +229,29 @@
 
       <!-- Free Hit Pop-up (shown briefly at start of free-hit ball) -->
       <div id="free-hit-popup" class="free-hit-popup hidden" role="status" aria-live="polite">
-        <span class="free-hit-tag">FREE HIT</span>
-        <span class="free-hit-msg">Stumps safe this ball — swing for 6!</span>
+        <span class="free-hit-tag">Free Hit</span>
+        <span class="free-hit-msg">Stumps safe this ball — swing for 6</span>
       </div>
 
       <!-- Shot Selection Phase -->
       <section id="shot-phase" class="card shot-phase">
         <div class="phase-header">
-          <span class="phase-tag">CHOOSE YOUR SHOT</span>
-          <span class="kbd-hint">Keys: 1, 2, or 3</span>
+          <span class="phase-tag">Choose your shot</span>
+          <span class="kbd-hint">Keys 1, 2, 3</span>
         </div>
         <div class="shot-grid">
           <button class="shot-btn shot-1" data-tier="1">
-            <div class="shot-runs">1–2 RUNS</div>
+            <div class="shot-runs">1–2 Runs</div>
             <div class="shot-name">Rotate Strike</div>
             <div class="shot-info">×11, ×25, Squares ending in 5 • 10s</div>
           </button>
           <button class="shot-btn shot-4" data-tier="2">
-            <div class="shot-runs">4 RUNS</div>
+            <div class="shot-runs">4 Runs</div>
             <div class="shot-name">Find the Gap</div>
             <div class="shot-info">Vedic Near-100, ₹ GST, Lakhs • 13s</div>
           </button>
           <button class="shot-btn shot-6" data-tier="3">
-            <div class="shot-runs">6 RUNS</div>
+            <div class="shot-runs">6 Runs</div>
             <div class="shot-name">Go Maximum</div>
             <div class="shot-info">Cube Roots, Train m/s, 3-digit ×11 • 16s</div>
           </button>
@@ -267,8 +261,8 @@
       <!-- Question / Batting Phase -->
       <section id="question-phase" class="card question-phase hidden">
         <div class="q-top">
-          <span id="q-category" class="q-category">VEDIC SUTRA</span>
-          <span id="timer-urgency" class="timer-urgency hidden" role="status" aria-live="polite">HURRY — FINAL SECONDS</span>
+          <span id="q-category" class="q-category">Vedic Sutra</span>
+          <span id="timer-urgency" class="timer-urgency hidden" role="status" aria-live="polite">Final seconds</span>
           <span id="q-reward" class="q-reward">Playing for 4 Runs</span>
         </div>
 
@@ -518,18 +512,18 @@
               <span>Phone Number <em class="req-star">*</em></span>
               <div class="phone-input-group">
                 <select id="profile-country-code" class="auth-input country-select" aria-label="Country code">
-                  <option value="IN" data-dial="+91" selected>🇮🇳 +91</option>
-                  <option value="US" data-dial="+1">🇺🇸 +1</option>
-                  <option value="GB" data-dial="+44">🇬🇧 +44</option>
-                  <option value="AE" data-dial="+971">🇦🇪 +971</option>
-                  <option value="SG" data-dial="+65">🇸🇬 +65</option>
-                  <option value="AU" data-dial="+61">🇦🇺 +61</option>
-                  <option value="CA" data-dial="+1">🇨🇦 +1</option>
-                  <option value="DE" data-dial="+49">🇩🇪 +49</option>
-                  <option value="FR" data-dial="+33">🇫🇷 +33</option>
-                  <option value="JP" data-dial="+81">🇯🇵 +81</option>
-                  <option value="SA" data-dial="+966">🇸🇦 +966</option>
-                  <option value="NZ" data-dial="+64">🇳🇿 +64</option>
+                  <option value="IN" data-dial="+91" selected>IN +91</option>
+                  <option value="US" data-dial="+1">US +1</option>
+                  <option value="GB" data-dial="+44">GB +44</option>
+                  <option value="AE" data-dial="+971">AE +971</option>
+                  <option value="SG" data-dial="+65">SG +65</option>
+                  <option value="AU" data-dial="+61">AU +61</option>
+                  <option value="CA" data-dial="+1">CA +1</option>
+                  <option value="DE" data-dial="+49">DE +49</option>
+                  <option value="FR" data-dial="+33">FR +33</option>
+                  <option value="JP" data-dial="+81">JP +81</option>
+                  <option value="SA" data-dial="+966">SA +966</option>
+                  <option value="NZ" data-dial="+64">NZ +64</option>
                 </select>
                 <input id="profile-phone-input" type="tel" class="auth-input phone-number-input" placeholder="98765 43210" maxlength="20" required autocomplete="tel-national" />
               </div>

@@ -589,35 +589,30 @@ function renderSummaryStickman(isVictory) {
   if (isVictory) {
     return `
       <svg viewBox="0 0 120 110" width="96" height="88" class="stickman-svg victory">
-        <!-- Golden Trophy Cup -->
         <g class="trophy-group">
-          <path d="M48 16 H72 L69 32 C68 38 64 41 60 41 C56 41 52 38 51 32 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.8"/>
-          <path d="M48 19 C42 19 41 28 48 29" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
-          <path d="M72 19 C78 19 79 28 72 29" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
-          <line x1="60" y1="41" x2="60" y2="48" stroke="#f59e0b" stroke-width="2.5"/>
-          <rect x="52" y="48" width="16" height="4" rx="2" fill="#f59e0b"/>
+          <path d="M48 16 H72 L69 32 C68 38 64 41 60 41 C56 41 52 38 51 32 Z" fill="#E3B23C" stroke="#17211B" stroke-width="1.8"/>
+          <path d="M48 19 C42 19 41 28 48 29" fill="none" stroke="#17211B" stroke-width="2" stroke-linecap="round"/>
+          <path d="M72 19 C78 19 79 28 72 29" fill="none" stroke="#17211B" stroke-width="2" stroke-linecap="round"/>
+          <line x1="60" y1="41" x2="60" y2="48" stroke="#17211B" stroke-width="2.5"/>
+          <rect x="52" y="48" width="16" height="4" rx="2" fill="#17211B"/>
         </g>
-        <!-- Celebrating Stick Batsman -->
-        <circle cx="60" cy="56" r="8" fill="#10e587" stroke="#f5f7fa" stroke-width="2.2"/>
-        <line x1="60" y1="64" x2="60" y2="85" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
-        <path d="M60 70 L45 55 L50 32" fill="none" stroke="#10e587" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M60 70 L75 55 L70 32" fill="none" stroke="#10e587" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M60 85 L48 103" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
-        <path d="M60 85 L72 103" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="60" cy="56" r="8" fill="#1F6B45" stroke="#17211B" stroke-width="2.2"/>
+        <line x1="60" y1="64" x2="60" y2="85" stroke="#17211B" stroke-width="3" stroke-linecap="round"/>
+        <path d="M60 70 L45 55 L50 32" fill="none" stroke="#1F6B45" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M60 70 L75 55 L70 32" fill="none" stroke="#1F6B45" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M60 85 L48 103" fill="none" stroke="#17211B" stroke-width="3" stroke-linecap="round"/>
+        <path d="M60 85 L72 103" fill="none" stroke="#17211B" stroke-width="3" stroke-linecap="round"/>
       </svg>`;
   }
   return `
     <svg viewBox="0 0 120 110" width="96" height="88" class="stickman-svg defeat">
-      <!-- Determined Stick Batsman with Bat -->
-      <circle cx="56" cy="40" r="8" fill="#60a5fa" stroke="#f5f7fa" stroke-width="2.2"/>
-      <line x1="56" y1="48" x2="56" y2="75" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
-      <!-- Waving / reassuring hand -->
-      <path d="M56 56 L38 48 L32 36" fill="none" stroke="#60a5fa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <!-- Bat resting at side -->
-      <path d="M56 56 L72 68" fill="none" stroke="#f5f7fa" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="72" y1="68" x2="78" y2="100" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M56 75 L46 102" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
-      <path d="M56 75 L66 102" fill="none" stroke="#f5f7fa" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="56" cy="40" r="8" fill="#A8322D" stroke="#17211B" stroke-width="2.2"/>
+      <line x1="56" y1="48" x2="56" y2="75" stroke="#17211B" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 56 L38 48 L32 36" fill="none" stroke="#1F6B45" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M56 56 L72 68" fill="none" stroke="#17211B" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="72" y1="68" x2="78" y2="100" stroke="#E3B23C" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M56 75 L46 102" fill="none" stroke="#17211B" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 75 L66 102" fill="none" stroke="#17211B" stroke-width="3" stroke-linecap="round"/>
     </svg>`;
 }
 
@@ -919,9 +914,9 @@ document.addEventListener("keydown", (e) => {
   if (screens.game.classList.contains("hidden")) return;
 
   if (state.phase === "shot") {
-    if (e.key === "1") chooseShot(1);
-    if (e.key === "2") chooseShot(2);
-    if (e.key === "3") chooseShot(3);
+    if (e.key === "1") { e.preventDefault(); chooseShot(1); }
+    if (e.key === "2") { e.preventDefault(); chooseShot(2); }
+    if (e.key === "3") { e.preventDefault(); chooseShot(3); }
   } else if (state.phase === "question") {
     if (e.key === "Enter") {
       e.preventDefault();

@@ -1,18 +1,28 @@
 :root {
-  --bg-deep: #0b0c10;
-  --bg-card: #12141a;
-  --bg-elevated: #181b24;
-  --border: rgba(255, 255, 255, 0.08);
-  --text: #f5f7fa;
-  --muted: #8e96a8;
-  --saffron: #60a5fa;
-  --gold: #2f6bff;
-  --turf: #2f6bff;
-  --turf-dark: #1d4ed8;
-  --danger: #ff4757;
-  --sky: #60a5fa;
-  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  --bg-page: #F6F7F4;
+  --bg-surface: #FFFFFF;
+  --text-ink: #17211B;
+  --pitch: #1F6B45;
+  --ball-red: #A8322D;
+  --crease-gold: #E3B23C;
+  --rule: #D9DED6;
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-body: "Source Sans 3", system-ui, -apple-system, sans-serif;
+
+  --bg-deep: var(--bg-page);
+  --bg-card: var(--bg-surface);
+  --bg-elevated: var(--bg-page);
+  --border: var(--rule);
+  --text: var(--text-ink);
+  --muted: #4C5850;
+  --saffron: var(--pitch);
+  --gold: var(--pitch);
+  --turf: var(--pitch);
+  --turf-dark: var(--pitch);
+  --danger: var(--ball-red);
+  --sky: var(--pitch);
+  --font-ui: var(--font-body);
+  --font-mono: var(--font-display);
 }
 
 * {
@@ -2202,6 +2212,1259 @@ body.time-urgent::after {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   STEP 3: MAIN GAME SCREEN REDESIGN (Cricket Scorecard x Printed Workbook)
+   ========================================================================== */
+body.in-game {
+  background: var(--bg-page);
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  padding: 16px;
+}
+
+body.in-game .stadium-bg,
+body.in-game .ambient-canvas,
+body.in-game .cinematic-overlay {
+  display: none !important;
+}
+
+body.in-game .app-shell {
+  gap: 16px;
+}
+
+body.in-game :focus-visible {
+  outline: 2px solid var(--pitch);
+  outline-offset: 2px;
+}
+
+/* Top bar in-game */
+body.in-game .top-bar {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+body.in-game .brand-btn:hover {
+  transform: none;
+  opacity: 0.85;
+}
+
+body.in-game .brand-badge {
+  background: var(--pitch);
+  color: var(--bg-surface);
+  border-radius: 4px;
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+}
+
+body.in-game .brand h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--text-ink);
+  letter-spacing: 0;
+}
+
+body.in-game .subtitle {
+  color: var(--text-ink);
+  opacity: 0.72;
+  font-size: 0.82rem;
+}
+
+body.in-game .icon-btn {
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+body.in-game .icon-btn:hover {
+  transform: none;
+  border-color: var(--pitch);
+  background: var(--bg-page);
+}
+
+/* Game screen grid & cards */
+body.in-game .game-screen {
+  gap: 16px;
+}
+
+body.in-game .card {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px;
+  box-shadow: none;
+}
+
+body.in-game .screen-enter,
+body.in-game .phase-enter {
+  animation: none;
+}
+
+/* Scorecard HUD */
+body.in-game .scoreboard {
+  gap: 16px;
+}
+
+body.in-game .score-main {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+body.in-game .team-name {
+  background: var(--bg-page);
+  color: var(--text-ink);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+}
+
+body.in-game .score-big {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1;
+  color: var(--text-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game .overs-tag {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--text-ink);
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game .stat-label {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-ink);
+  opacity: 0.7;
+}
+
+body.in-game .stat-val {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game .score-stats {
+  gap: 8px;
+}
+
+body.in-game .stat-pill {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+body.in-game .stat-pill.streak-hot {
+  border-color: var(--crease-gold);
+  background: var(--bg-surface);
+}
+
+body.in-game .stat-pill.streak-hot .stat-val {
+  color: var(--text-ink);
+}
+
+body.in-game .ball-tracker {
+  gap: 8px;
+}
+
+body.in-game .ball-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game .ball-dot.r1,
+body.in-game .ball-dot.r2,
+body.in-game .ball-dot.r4 {
+  background: var(--pitch);
+  border-color: var(--pitch);
+  color: var(--bg-surface);
+}
+
+body.in-game .ball-dot.r6 {
+  background: var(--crease-gold);
+  border-color: var(--crease-gold);
+  color: var(--text-ink);
+}
+
+body.in-game .ball-dot.w {
+  background: var(--ball-red);
+  border-color: var(--ball-red);
+  color: var(--bg-surface);
+}
+
+body.in-game .chase-progress-wrap {
+  margin-top: 0;
+  gap: 8px;
+}
+
+body.in-game .chase-progress-track {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+}
+
+body.in-game .chase-progress-fill {
+  background: var(--pitch);
+  border-radius: 2px;
+}
+
+body.in-game .chase-progress-pct {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Free Hit Pop-up */
+body.in-game .free-hit-popup {
+  background: var(--bg-surface);
+  border: 1px solid var(--crease-gold);
+  border-radius: 6px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 8px 16px;
+}
+
+body.in-game .free-hit-tag {
+  background: var(--crease-gold);
+  color: var(--text-ink);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+body.in-game .free-hit-msg {
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Shot Selection Phase */
+body.in-game .phase-header {
+  margin-bottom: 16px;
+}
+
+body.in-game .phase-tag {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  color: var(--text-ink);
+}
+
+body.in-game .kbd-hint {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--text-ink);
+  opacity: 0.65;
+}
+
+body.in-game .shot-grid {
+  gap: 16px;
+}
+
+body.in-game .shot-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+body.in-game .shot-btn:hover {
+  transform: none;
+  background: var(--bg-page);
+  border-color: var(--pitch);
+}
+
+body.in-game .shot-runs {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--pitch);
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game .shot-6 .shot-runs {
+  color: var(--text-ink);
+  display: inline-block;
+  background: var(--crease-gold);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+body.in-game .shot-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--text-ink);
+}
+
+body.in-game .shot-info {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: var(--text-ink);
+  opacity: 0.78;
+}
+
+/* Question / Batting Phase */
+body.in-game .q-top {
+  margin-bottom: 12px;
+}
+
+body.in-game .q-category {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0;
+  padding: 4px 10px;
+  margin-inline: 0;
+}
+
+body.in-game .timer-urgency {
+  background: var(--ball-red);
+  color: var(--bg-surface);
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  padding: 4px 10px;
+}
+
+body.in-game .q-reward {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--pitch);
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game .timer-track {
+  height: 6px;
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+body.in-game .timer-bar {
+  background: var(--pitch);
+}
+
+body.in-game .timer-bar.urgent {
+  background: var(--ball-red);
+}
+
+body.in-game .q-prompt {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-variant-numeric: tabular-nums;
+  padding: 24px 16px;
+  margin-bottom: 16px;
+}
+
+body.in-game .answer-row {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+body.in-game #answer-input {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 16px;
+}
+
+body.in-game #answer-input:focus {
+  border-color: var(--pitch);
+}
+
+body.in-game .submit-btn,
+body.in-game .primary-btn {
+  background: var(--pitch);
+  color: var(--bg-surface);
+  border: 1px solid var(--pitch);
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 10px 20px;
+  transition: opacity 0.12s ease;
+}
+
+body.in-game .submit-btn:hover,
+body.in-game .primary-btn:hover {
+  transform: none;
+  opacity: 0.92;
+}
+
+body.in-game .numpad {
+  gap: 8px;
+}
+
+body.in-game .num-key {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  min-height: 48px;
+}
+
+body.in-game .num-key:active {
+  background: var(--rule);
+}
+
+body.in-game .num-enter {
+  background: var(--pitch);
+  border-color: var(--pitch);
+  color: var(--bg-surface);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+/* Result Phase */
+body.in-game .result-phase {
+  text-align: left;
+  align-items: stretch;
+  gap: 16px;
+}
+
+body.in-game .result-badge {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  border-radius: 6px;
+  padding: 6px 14px;
+  margin-bottom: 0;
+  border: 1px solid var(--rule);
+}
+
+body.in-game .result-badge.win,
+body.in-game .result-badge.four {
+  background: var(--bg-page);
+  border-color: var(--pitch);
+  color: var(--pitch);
+}
+
+body.in-game .result-badge.six {
+  background: var(--crease-gold);
+  border-color: var(--crease-gold);
+  color: var(--text-ink);
+}
+
+body.in-game .result-badge.out {
+  background: var(--bg-page);
+  border-color: var(--ball-red);
+  color: var(--ball-red);
+}
+
+body.in-game .level-up-pill {
+  align-self: flex-start;
+  background: var(--crease-gold);
+  color: var(--text-ink);
+  border-radius: 4px;
+  margin-bottom: 0;
+}
+
+body.in-game .result-commentary {
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 1rem;
+  margin: 0;
+  max-width: none;
+}
+
+body.in-game .trick-box {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px;
+  margin: 0;
+  max-width: none;
+}
+
+body.in-game .trick-label {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--pitch);
+}
+
+body.in-game .trick-mini-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--pitch);
+}
+
+body.in-game .trick-mini-step {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+body.in-game #next-ball-btn {
+  align-self: flex-start;
+}
+
+/* Commentary Ticker */
+body.in-game .commentary-ticker {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+  padding: 10px 14px;
+  font-size: 0.875rem;
+}
+
+body.in-game .live-dot {
+  background: var(--pitch);
+  animation: none;
+}
+
+/* 360px Mobile & Desktop Alignment Polish */
+@media (min-width: 900px) {
+  body.in-game .shot-phase,
+  body.in-game .question-phase,
+  body.in-game .result-phase {
+    justify-content: flex-start;
+    align-self: start;
+  }
+}
+
+@media (max-width: 420px) {
+  body.in-game {
+    padding: 8px;
+  }
+
+  body.in-game .app-shell {
+    gap: 8px;
+  }
+
+  body.in-game .top-bar {
+    padding-bottom: 8px;
+  }
+
+  body.in-game .game-screen {
+    gap: 8px;
+  }
+
+  body.in-game .card {
+    padding: 12px;
+  }
+
+  body.in-game .scoreboard {
+    gap: 8px;
+  }
+
+  body.in-game .score-main {
+    padding-bottom: 8px;
+  }
+
+  body.in-game .score-stats {
+    gap: 6px;
+  }
+
+  body.in-game .stat-pill {
+    padding: 6px 8px;
+  }
+
+  body.in-game .shot-grid {
+    gap: 8px;
+  }
+
+  body.in-game .q-prompt {
+    padding: 14px 12px;
+    margin-bottom: 10px;
+    font-size: 1.6rem;
+  }
+
+  body.in-game .timer-track {
+    margin-bottom: 10px;
+  }
+
+  body.in-game .answer-row {
+    margin-bottom: 10px;
+  }
+
+  body.in-game .numpad {
+    gap: 6px;
+  }
+
+  body.in-game .num-key {
+    min-height: 40px;
+    padding: 6px;
+    font-size: 1.2rem;
+  }
+}
+
+/* ==========================================================================
+   STEP 4: GLOBAL WORKBOOK & SCORECARD SYSTEM ACROSS ALL PAGES & MODALS
+   ========================================================================== */
+body {
+  background: var(--bg-page);
+  color: var(--text-ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  padding: 16px;
+}
+
+.stadium-bg,
+.ambient-canvas,
+.cinematic-overlay {
+  display: none !important;
+}
+
+.app-shell {
+  gap: 16px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pitch);
+  outline-offset: 2px;
+}
+
+.card,
+.modal-card,
+.tour-tooltip,
+.user-menu {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.screen-enter,
+.phase-enter,
+.pop-from-origin,
+.stagger-in,
+.trophy-group,
+.stickman-svg.defeat {
+  animation: none !important;
+}
+
+/* Top Bar */
+.top-bar {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.brand-btn:hover {
+  transform: none;
+  opacity: 0.85;
+}
+
+.brand-badge {
+  background: var(--pitch);
+  color: var(--bg-surface);
+  border-radius: 4px;
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+}
+
+.brand h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--text-ink);
+}
+
+.subtitle {
+  color: var(--text-ink);
+  opacity: 0.72;
+  font-size: 0.82rem;
+}
+
+.icon-btn,
+.auth-pill {
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.icon-btn:hover,
+.auth-pill:hover {
+  transform: none;
+  border-color: var(--pitch);
+  background: var(--bg-page);
+}
+
+.user-menu {
+  padding: 4px;
+}
+
+.user-menu-item {
+  border-radius: 4px;
+  color: var(--text-ink);
+}
+
+.user-menu-item:hover {
+  background: var(--bg-page);
+}
+
+.user-menu-item.danger {
+  color: var(--ball-red);
+}
+
+/* Start Screen */
+.start-screen {
+  text-align: left;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.start-screen h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  line-height: 1.1;
+  color: var(--text-ink);
+  margin-bottom: 8px;
+}
+
+.hero-desc {
+  text-align: left;
+  margin: 0 0 24px;
+  color: var(--text-ink);
+  opacity: 0.82;
+  font-size: 1rem;
+}
+
+.mode-grid {
+  gap: 16px;
+}
+
+.mode-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px;
+  text-align: left;
+}
+
+.mode-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--pitch);
+  background: var(--bg-page);
+}
+
+.mode-card.featured {
+  background: var(--bg-surface);
+  border-color: var(--pitch);
+  box-shadow: none;
+}
+
+.mode-badge {
+  background: var(--crease-gold);
+  color: var(--text-ink);
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.mode-icon {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--pitch);
+}
+
+.mode-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--text-ink);
+}
+
+.mode-meta {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--pitch);
+  font-variant-numeric: tabular-nums;
+}
+
+.mode-desc {
+  color: var(--text-ink);
+  opacity: 0.78;
+}
+
+.mode-best {
+  background: var(--bg-page);
+  border: 1px solid var(--pitch);
+  color: var(--pitch);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-mascot {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+  width: 100%;
+  justify-content: flex-start;
+  padding: 12px 16px;
+  margin-top: 16px;
+}
+
+.home-mascot:hover {
+  transform: none;
+  border-color: var(--pitch);
+}
+
+.mascot-cta {
+  color: var(--pitch);
+  font-weight: 600;
+}
+
+/* Scroll Fusion Reference */
+.fusion-showcase {
+  max-width: none;
+  margin: 24px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+  align-items: flex-start;
+}
+
+.fusion-header {
+  text-align: left;
+  align-items: flex-start;
+}
+
+.fusion-header h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--text-ink);
+}
+
+.fusion-card {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.fusion-step {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--pitch);
+}
+
+.fusion-card h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--text-ink);
+}
+
+.fusion-card p {
+  color: var(--text-ink);
+  opacity: 0.8;
+}
+
+.fusion-formula {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--pitch);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons & Inputs globally */
+.primary-btn,
+.submit-btn {
+  background: var(--pitch);
+  color: var(--bg-surface);
+  border: 1px solid var(--pitch);
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.primary-btn:hover,
+.submit-btn:hover {
+  transform: none;
+  opacity: 0.92;
+}
+
+.secondary-btn {
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.secondary-btn:hover {
+  transform: none;
+  border-color: var(--pitch);
+}
+
+.danger-btn {
+  background: var(--ball-red);
+  color: var(--bg-surface);
+  border: 1px solid var(--ball-red);
+  border-radius: 6px;
+}
+
+.auth-input {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+}
+
+.auth-input:focus {
+  border-color: var(--pitch);
+}
+
+/* Summary Screen */
+.summary-screen {
+  text-align: left;
+  align-items: stretch;
+  padding: 24px;
+}
+
+.summary-hero {
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.summary-quote {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+}
+
+.summary-verdict {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2rem;
+}
+
+.summary-verdict.win {
+  color: var(--pitch);
+  text-shadow: none;
+}
+
+.summary-verdict.loss {
+  color: var(--ball-red);
+}
+
+.summary-screen.is-victory {
+  border-color: var(--pitch);
+}
+
+.sum-box {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.sum-val {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sum-lbl {
+  color: var(--text-ink);
+  opacity: 0.72;
+}
+
+.summary-coach {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.summary-coach-head {
+  color: var(--pitch);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.summary-coach-row.strength strong {
+  color: var(--pitch);
+}
+
+.summary-coach-row.focus strong {
+  color: var(--ball-red);
+}
+
+.summary-practice-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--pitch);
+  color: var(--pitch);
+  border-radius: 6px;
+}
+
+.summary-practice-btn:hover {
+  transform: none;
+  background: var(--pitch);
+  color: var(--bg-surface);
+}
+
+/* Modals: Leaderboard, Tricks, Auth/Profile, Exit */
+.modal {
+  background: rgba(23, 33, 27, 0.42);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.modal-header h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--text-ink);
+}
+
+.lb-tab {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+}
+
+.lb-tab.active {
+  background: var(--pitch);
+  border-color: var(--pitch);
+  color: var(--bg-surface);
+}
+
+.lb-row {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+}
+
+.lb-row.me {
+  border-color: var(--pitch);
+  background: var(--bg-surface);
+}
+
+.lb-rank,
+.lb-score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-avatar,
+.profile-avatar {
+  background: var(--pitch);
+  color: var(--bg-surface);
+  border-radius: 6px;
+}
+
+/* Tricks Modal */
+.trick-rank-btn {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+}
+
+.trick-rank-btn:hover {
+  transform: none;
+  border-color: var(--pitch);
+}
+
+.trick-xp-pill {
+  background: var(--bg-page);
+  border: 1px solid var(--pitch);
+  border-radius: 4px;
+  color: var(--pitch);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trick-rank-card {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.trick-rank-card:hover {
+  transform: none;
+  border-color: var(--pitch);
+}
+
+.trick-rank-card.selected {
+  border-color: var(--pitch);
+  background: var(--bg-surface);
+}
+
+.rank-badge.l1,
+.rank-badge.l2,
+.rank-badge.l3 {
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  color: var(--text-ink);
+}
+
+.trick-slide-card,
+.coach-bar {
+  background: var(--bg-page);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.trick-title,
+.trick-example {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.trick-tier-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--pitch);
+}
+
+.trick-step {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--text-ink);
+}
+
+.trick-step.final {
+  border-color: var(--pitch);
+}
+
+.trick-step-num {
+  color: var(--pitch);
+}
+
+.practice-opt {
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-opt.correct {
+  background: var(--pitch);
+  border-color: var(--pitch);
+  color: var(--bg-surface);
+}
+
+.practice-opt.wrong {
+  background: var(--ball-red);
+  border-color: var(--ball-red);
+  color: var(--bg-surface);
+}
+
+@media (max-width: 420px) {
+  body {
+    padding: 8px;
+  }
+
+  .start-screen,
+  .summary-screen {
+    padding: 16px;
   }
 }
 

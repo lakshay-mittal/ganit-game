@@ -113,13 +113,13 @@
       // Draw leather ball (Electric Blue / Mint hue family)
       ctx.save();
       ctx.globalAlpha = Math.max(0, b.alpha);
-      ctx.fillStyle = "#60a5fa";
+      ctx.fillStyle = "#E3B23C";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
 
       // Crisp seam highlight
-      ctx.strokeStyle = "#f3f6fb";
+      ctx.strokeStyle = "#17211B";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius * 0.65, -0.5, 1.3);
@@ -237,75 +237,75 @@
     let leanX = 6;
     let crouchY = 0;
     let frontStride = 14;
-    let batColor = "#2f6bff";
+    let batColor = "#1F6B45";
 
     if (bm.style === "nudge") {
       batStart = -0.25;
       batEnd = 0.35;
       leanX = 8;
       frontStride = 12;
-      batColor = "#2f6bff";
+      batColor = "#1F6B45";
     } else if (bm.style === "straight") {
       batStart = -0.85;
       batEnd = 1.15;
       leanX = 16;
       frontStride = 22;
-      batColor = "#60a5fa";
+      batColor = "#E3B23C";
     } else if (bm.style === "cover") {
       batStart = -1.1;
       batEnd = 1.4;
       leanX = 20;
       crouchY = 4;
       frontStride = 26;
-      batColor = "#60a5fa";
+      batColor = "#E3B23C";
     } else if (bm.style === "on") {
       batStart = -0.7;
       batEnd = 1.55;
       leanX = 14;
       frontStride = 20;
-      batColor = "#60a5fa";
+      batColor = "#E3B23C";
     } else if (bm.style === "pull") {
       batStart = -1.9;
       batEnd = 0.75;
       leanX = -10;
       crouchY = 5;
       frontStride = 10;
-      batColor = "#2f6bff";
+      batColor = "#1F6B45";
     } else if (bm.style === "scoop") {
       batStart = 0.5;
       batEnd = -2.1; // sweeps up and behind head!
       leanX = -12;
       crouchY = 14;
       frontStride = 16;
-      batColor = "#2f6bff";
+      batColor = "#1F6B45";
     } else if (bm.style === "slog") {
       batStart = -1.5;
       batEnd = 1.7;
       leanX = 12;
       crouchY = 10;
       frontStride = 24;
-      batColor = "#2f6bff";
+      batColor = "#1F6B45";
     } else if (bm.style === "bowled") {
       batStart = -0.9;
       batEnd = 0.25; // late awkward miss
       leanX = -6;
       crouchY = 4;
       frontStride = 8;
-      batColor = "#ff4757";
+      batColor = "#A8322D";
     } else if (bm.style === "caught") {
       batStart = -0.6;
       batEnd = 1.3; // mistimed sky-high edge
       leanX = 4;
       crouchY = 6;
       frontStride = 12;
-      batColor = "#ff4757";
+      batColor = "#A8322D";
     } else if (bm.style === "runout") {
       batStart = -0.3;
       batEnd = 0.9; // desperate forward dive
       leanX = 32;
       crouchY = 18;
       frontStride = 30;
-      batColor = "#ff4757";
+      batColor = "#A8322D";
     }
 
     const batAngle = batStart + (batEnd - batStart) * swing;
@@ -334,7 +334,7 @@
     const shoulderY = -70 + dropY;
 
     // Legs
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-12, 0);
@@ -349,8 +349,8 @@
     ctx.stroke();
 
     // Helmet / Head
-    ctx.fillStyle = "#60a5fa";
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.fillStyle = "#E3B23C";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(shoulderX + 3, shoulderY - 13, 9.5, 0, Math.PI * 2);
@@ -360,7 +360,7 @@
     // Hands & Bat
     const handX = shoulderX + 12;
     const handY = shoulderY + 12;
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(shoulderX, shoulderY + 4);
@@ -371,7 +371,7 @@
     ctx.save();
     ctx.translate(handX, handY);
     ctx.rotate(batAngle);
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -416,7 +416,7 @@
     if (caught && !f.caughtRinged) {
       f.caughtRinged = true;
       balls.length = 0; // Ball is cleanly held in fielder's hands!
-      emitRing(f.catchX, f.catchY, "#ff4757", 48, 4);
+      emitRing(f.catchX, f.catchY, "#A8322D", 48, 4);
     }
 
     ctx.save();
@@ -434,7 +434,7 @@
 
     // Legs (running stride -> planted)
     const stride = caught ? 10 : Math.sin(p * 26) * 14;
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-10 - stride * 0.4, 0);
@@ -449,8 +449,8 @@
     ctx.stroke();
 
     // Head
-    ctx.fillStyle = "#ff4757";
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.fillStyle = "#A8322D";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(shoulderX - 2, shoulderY - 12, 9, 0, Math.PI * 2);
@@ -460,7 +460,7 @@
     // Both arms reaching up to catch!
     const handX = caught ? 0 : (f.catchX - curX) * 0.35;
     const handY = shoulderY - (caught ? 24 : 18 * move);
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(shoulderX - 4, shoulderY + 4);
@@ -471,8 +471,8 @@
 
     // Ball held in hands once caught
     if (caught) {
-      ctx.fillStyle = "#ff4757";
-      ctx.strokeStyle = "#f3f6fb";
+      ctx.fillStyle = "#A8322D";
+      ctx.strokeStyle = "#17211B";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(handX, handY - 3, 6.5, 0, Math.PI * 2);
@@ -558,7 +558,7 @@
         spin: (idx - 1) * 0.09 + (Math.random() - 0.5) * 0.06,
         len: 46,
         width: 4.5,
-        color: "#f3f6fb",
+        color: "#17211B",
         alpha: 1,
       });
     });
@@ -573,7 +573,7 @@
         spin: (Math.random() - 0.5) * 0.25,
         len: 14,
         width: 3.5,
-        color: "#ff4757",
+        color: "#A8322D",
         alpha: 1,
       });
     });
@@ -634,14 +634,14 @@
       ];
       const shot = variants[Math.floor(Math.random() * variants.length)];
       spawnBatsman(shot.style);
-      emitRing(cx, cy, "#2f6bff", Math.min(w, h) * 0.48, 7);
-      emitRing(cx, cy, "#60a5fa", Math.min(w, h) * 0.32, 4);
-      emitParticles(cx, cy, ["#2f6bff", "#60a5fa", "#3b82f6", "#93c5fd"], 56, 3.5, 11, 0.14);
-      emitStreaks("#2f6bff", 18);
+      emitRing(cx, cy, "#1F6B45", Math.min(w, h) * 0.48, 7);
+      emitRing(cx, cy, "#E3B23C", Math.min(w, h) * 0.32, 4);
+      emitParticles(cx, cy, ["#1F6B45", "#E3B23C", "#1F6B45", "#17211B"], 56, 3.5, 11, 0.14);
+      emitStreaks("#1F6B45", 18);
       launchBall({
         ...shot.ball,
         radius: 10,
-        trailColor: "#2f6bff",
+        trailColor: "#1F6B45",
         maxTrail: 20,
         decay: 0.0055,
       });
@@ -678,13 +678,13 @@
       ];
       const shot = variants[Math.floor(Math.random() * variants.length)];
       spawnBatsman(shot.style);
-      emitRing(cx, cy, "#60a5fa", Math.min(w, h) * 0.36, 5);
-      emitParticles(cx, cy, ["#60a5fa", "#2f6bff", "#93c5fd"], 36, 3, 9, 0.12);
-      emitStreaks("#60a5fa", 12);
+      emitRing(cx, cy, "#E3B23C", Math.min(w, h) * 0.36, 5);
+      emitParticles(cx, cy, ["#E3B23C", "#1F6B45", "#17211B"], 36, 3, 9, 0.12);
+      emitStreaks("#E3B23C", 12);
       launchBall({
         ...shot.ball,
         radius: 9,
-        trailColor: "#60a5fa",
+        trailColor: "#E3B23C",
         maxTrail: 18,
         decay: 0.0065,
       });
@@ -697,8 +697,8 @@
       const cx = w * 0.5;
       const cy = h * 0.48;
       spawnBatsman("nudge");
-      emitRing(cx, cy, "#2f6bff", Math.min(w, h) * 0.22, 4);
-      emitParticles(cx, cy, ["#2f6bff", "#60a5fa"], 14, 2, 5.5, 0.1);
+      emitRing(cx, cy, "#1F6B45", Math.min(w, h) * 0.22, 4);
+      emitParticles(cx, cy, ["#1F6B45", "#E3B23C"], 14, 2, 5.5, 0.1);
       // Gentle nudge into the gap
       launchBall({
         x: w * 0.25,
@@ -707,7 +707,7 @@
         vy: -h * 0.006,
         gravity: h * 0.00024,
         radius: 8,
-        trailColor: "#2f6bff",
+        trailColor: "#1F6B45",
         maxTrail: 12,
         decay: 0.01,
       });
@@ -727,8 +727,8 @@
     burstWicket(timedOut) {
       const cx = w * 0.5;
       const cy = h * 0.5;
-      emitRing(cx, cy, "#ff4757", Math.min(w, h) * 0.38, 6);
-      emitParticles(cx, cy, ["#ff4757", "#ff6b81", "#f3f6fb"], 42, 3, 10, 0.16);
+      emitRing(cx, cy, "#A8322D", Math.min(w, h) * 0.38, 6);
+      emitParticles(cx, cy, ["#A8322D", "#A8322D", "#17211B"], 42, 3, 10, 0.16);
       screenImpact("fx-shake-hard");
 
       if (timedOut) {
@@ -770,7 +770,7 @@
         gravity: g,
         drag: 1,
         radius: 8.5,
-        trailColor: "#ff4757",
+        trailColor: "#A8322D",
         maxTrail: 16,
         decay: 0.004,
       });
@@ -783,10 +783,10 @@
 
     burstVictory() {
       // Minimal, classy dual-side party popper burst
-      const palette = ["#10e587", "#fbbf24", "#60a5fa", "#f5f7fa"];
+      const palette = ["#1F6B45", "#E3B23C", "#E3B23C", "#17211B"];
       emitParticles(w * 0.16, h * 0.62, palette, 16, 2.5, 8.5, 0.14);
       emitParticles(w * 0.84, h * 0.62, palette, 16, 2.5, 8.5, 0.14);
-      emitRing(w * 0.5, h * 0.38, "#10e587", Math.min(w, h) * 0.36, 4);
+      emitRing(w * 0.5, h * 0.38, "#1F6B45", Math.min(w, h) * 0.36, 4);
     },
 
     setUrgent(isUrgent) {
@@ -948,7 +948,7 @@
     if (caught && !f.caughtRinged) {
       f.caughtRinged = true;
       balls.length = 0; // Ball is cleanly held in fielder's hands!
-      emitRing(f.catchX, f.catchY, "#ff4757", 48, 4);
+      emitRing(f.catchX, f.catchY, "#A8322D", 48, 4);
     }
 
     ctx.save();
@@ -966,7 +966,7 @@
 
     // Legs (running stride -> planted)
     const stride = caught ? 10 : Math.sin(p * 26) * 14;
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-10 - stride * 0.4, 0);
@@ -981,8 +981,8 @@
     ctx.stroke();
 
     // Head
-    ctx.fillStyle = "#ff4757";
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.fillStyle = "#A8322D";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(shoulderX - 2, shoulderY - 12, 9, 0, Math.PI * 2);
@@ -992,7 +992,7 @@
     // Both arms reaching up to catch!
     const handX = caught ? 0 : (f.catchX - curX) * 0.35;
     const handY = shoulderY - (caught ? 24 : 18 * move);
-    ctx.strokeStyle = "#f3f6fb";
+    ctx.strokeStyle = "#17211B";
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(shoulderX - 4, shoulderY + 4);
@@ -1003,8 +1003,8 @@
 
     // Ball held in hands once caught
     if (caught) {
-      ctx.fillStyle = "#ff4757";
-      ctx.strokeStyle = "#f3f6fb";
+      ctx.fillStyle = "#A8322D";
+      ctx.strokeStyle = "#17211B";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(handX, handY - 3, 6.5, 0, Math.PI * 2);
