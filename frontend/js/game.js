@@ -129,6 +129,7 @@ function showScreen(name) {
   screens[name].classList.add("screen-enter");
 
   const inGame = name === "game";
+  document.body.classList.toggle("on-landing", name === "start");
   document.body.classList.toggle("in-game", inGame);
   el("home-btn").classList.toggle("hidden", !inGame);
   el("auth-btn").classList.toggle("hidden", inGame);
@@ -1952,107 +1953,78 @@ window.syncLandingScrollTriggers = function (isStartScreen) {
 };
 
 function initLandingGsapScroll() {
-  const startScreen = el("start-screen");
-  const demoScore = el("demo-score");
-  const demoOvers = el("demo-overs");
-  const demoLast = el("demo-last-ball");
+  document.body.classList.toggle("on-landing", !screens.start?.classList.contains("hidden"));
 
   el("hero-play-btn")?.addEventListener("click", () => startMatch("t5"));
   el("landing-final-play-btn")?.addEventListener("click", () => startMatch("t5"));
 
-  const reducedMotion =
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reducedMotion || !window.gsap || !window.ScrollTrigger) {
-    if (demoScore) demoScore.textContent = "4/0";
-    if (demoOvers) demoOvers.textContent = "(0.1 ov)";
-    if (demoLast) {
-      demoLast.textContent = "Last: 4";
-      demoLast.classList.add("scored");
-    }
-    return;
-  }
+  let done = false;
+  document.querySelectorAll(".board .opts button").forEach((b) => {
+    b.addEventListener("click", () => {
+      const msg = el("msg");
+      const ok = b.textContent === "9118";
+      if (ok) {
+        b.style.background = "var(--six)";
+        if (!done) {
+          done = true;
+          if (el("score")) el("score").textContent = "4 runs";
+        }
+      }
+      if (msg) {
+        msg.textContent = ok
+          ? "Four! Scroll down to see the shortcut."
+          : "Missed. Check how far each number is from 100.";
+      }
+      if (
+        window.gsap &&
+        !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      ) {
+        window.gsap.fromTo(
+          ".board",
+          ok ? { scale: 1.05 } : { x: -12 },
+          { scale: 1, x: 0, duration: 0.6, ease: "elastic.out(1,.4)" }
+        );
+      }
+    });
+  });
 
-  window.gsap.registerPlugin(window.ScrollTrigger);
-
-  // 2. Cricket ball path draws & ball glides across page on scroll
-  const strokePath = el("landing-ball-stroke");
-  const ballEl = el("landing-ball");
-  const pathSection = el("landing-path-section");
-  if (strokePath && ballEl && pathSection) {
-    const len = strokePath.getTotalLength ? strokePath.getTotalLength() : 800;
-    strokePath.style.strokeDasharray = `${len}`;
-    strokePath.style.strokeDashoffset = `${len}`;
-
-    const pathTween = window.gsap.to(strokePath, {
-      strokeDashoffset: 0,
-      ease: "none",
-      scrollTrigger: {
-        trigger: pathSection,
-        start: "top 85%",
-        end: "bottom 25%",
-        scrub: 0.4,
-        onUpdate: (self) => {
-          if (!strokePath.getPointAtLength) return;
-          const pt = strokePath.getPointAtLength(self.progress * len);
-          const xPct = (pt.x / 800) * (pathSection.clientWidth - 16);
-          const yPx = (pt.y / 90) * (pathSection.clientHeight - 16);
-          ballEl.style.transform = `translate3d(${xPct}px, ${yPx}px, 0)`;
+  if (window.gsap && window.ScrollTrigger) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    window.gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+      document.body.classList.add("js");
+      const steps = Array.from(document.querySelectorAll(".story .step"));
+      const ballTween = window.gsap.to("#ball", {
+        x: () => {
+          const pitch = document.querySelector(".story .pitch");
+          return pitch ? pitch.clientWidth - 90 : 200;
         },
-      },
-    });
-    if (pathTween.scrollTrigger) landingTriggers.push(pathTween.scrollTrigger);
-  }
-
-  // 3. Pinned section: Vedic trick solved step-by-step + live scoreboard
-  const pinnedSection = el("landing-pinned-trick");
-  const demoSteps = pinnedSection ? Array.from(pinnedSection.querySelectorAll(".demo-step")) : [];
-  if (pinnedSection && demoSteps.length) {
-    window.gsap.set(demoSteps, { opacity: 0, y: 14 });
-    const tl = window.gsap.timeline({
-      scrollTrigger: {
-        trigger: pinnedSection,
-        start: "top 18%",
-        end: "+=520",
-        pin: true,
-        scrub: 0.5,
-        onUpdate: (self) => {
-          const scored = self.progress >= 0.72;
-          if (demoScore) demoScore.textContent = scored ? "4/0" : "0/0";
-          if (demoOvers) demoOvers.textContent = scored ? "(0.1 ov)" : "(0.0 ov)";
-          if (demoLast) {
-            demoLast.textContent = scored ? "Last: 4" : "Ball 1";
-            demoLast.classList.toggle("scored", scored);
-          }
+        rotation: 1080,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".story",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.8,
+          invalidateOnRefresh: true,
+          onUpdate: (s) => steps.forEach((e, i) => e.classList.toggle("on", s.progress >= i * 0.3)),
         },
-      },
+      });
+      if (steps[0]) steps[0].classList.add("on");
+      const cardsTween = window.gsap.from(".modes .card", {
+        y: 60,
+        opacity: 0,
+        stagger: 0.12,
+        duration: 0.7,
+        ease: "power3.out",
+        scrollTrigger: { trigger: ".modes .cards", start: "top 80%" },
+      });
+      if (ballTween.scrollTrigger) landingTriggers.push(ballTween.scrollTrigger);
+      if (cardsTween.scrollTrigger) landingTriggers.push(cardsTween.scrollTrigger);
+      return () => document.body.classList.remove("js");
     });
-    demoSteps.forEach((stepEl, i) => {
-      tl.to(stepEl, { opacity: 1, y: 0, duration: 0.25 }, i * 0.22);
-    });
-    if (tl.scrollTrigger) landingTriggers.push(tl.scrollTrigger);
   }
 
-  // 4. Game modes slide in, then final Play button
-  const modesSection = el("landing-modes-section");
-  const modeCards = modesSection ? Array.from(modesSection.querySelectorAll(".mode-card")) : [];
-  if (modesSection && modeCards.length) {
-    window.gsap.set(modeCards, { opacity: 0, y: 20 });
-    const modesTween = window.gsap.to(modeCards, {
-      opacity: 1,
-      y: 0,
-      duration: 0.35,
-      stagger: 0.08,
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: modesSection,
-        start: "top 82%",
-        once: true,
-      },
-    });
-    if (modesTween.scrollTrigger) landingTriggers.push(modesTween.scrollTrigger);
-  }
-
-  if (startScreen?.classList.contains("hidden")) {
+  if (screens.start?.classList.contains("hidden")) {
     window.syncLandingScrollTriggers(false);
   }
 }

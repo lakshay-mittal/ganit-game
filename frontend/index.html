@@ -24,8 +24,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=44" />
+  <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Figtree:wght@400;600;800&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css?v=45" />
 </head>
 <body>
   <div class="stadium-bg"></div>
@@ -85,135 +85,75 @@
       </div>
     </header>
 
-    <!-- Start / Mode Selection Screen -->
-    <section id="start-screen" class="card start-screen">
-      <div class="hero-block">
-        <h2>Step up to the crease. Calculate at 150 km/h.</h2>
-        <p class="hero-desc">
-          Chase targets using Vedic sutras, ₹ GST &amp; Crore math, Train speeds, and Shakuntala Devi cube roots.
-          Answer fast for boundaries. Miss or time out, and your stumps go flying.
-        </p>
-        <div class="hero-actions">
-          <button id="hero-play-btn" class="primary-btn" type="button">Play T5 Chase</button>
-          <a href="#landing-modes-section" id="hero-modes-link" class="secondary-btn">Choose Mode</a>
+    <!-- Start / Landing Page (Reference Design) -->
+    <div id="start-screen" class="start-screen">
+      <section class="hero">
+        <div>
+          <h1>Ganit Premier League</h1>
+          <p class="lead">Solve with Vedic sutras. Score in boundaries. Chase the target before your stumps fly.</p>
+          <button id="hero-play-btn" class="btn" type="button">Play T5 chase</button>
         </div>
-      </div>
-
-      <!-- 2. Cricket Ball Path Drawing on Scroll -->
-      <div id="landing-path-section" class="landing-path-section" aria-hidden="true">
-        <svg viewBox="0 0 800 90" class="landing-ball-svg" preserveAspectRatio="none">
-          <path
-            id="landing-ball-track"
-            d="M 16 70 Q 240 10 420 52 T 784 24"
-            fill="none"
-            stroke="#D9DED6"
-            stroke-width="2"
-            stroke-dasharray="6 6"
-          />
-          <path
-            id="landing-ball-stroke"
-            d="M 16 70 Q 240 10 420 52 T 784 24"
-            fill="none"
-            stroke="#1F6B45"
-            stroke-width="3"
-            stroke-linecap="round"
-          />
-        </svg>
-        <div id="landing-ball" class="landing-ball"></div>
-      </div>
-
-      <!-- 3. Pinned Section: Vedic Trick Solved Step-by-Step + Live Scoreboard -->
-      <section id="landing-pinned-trick" class="landing-pinned-trick">
-        <div class="pinned-scorecard">
-          <div class="pinned-sc-top">
-            <span class="team-name">YOU</span>
-            <span id="demo-score" class="pinned-score-val">0/0</span>
-            <span id="demo-overs" class="pinned-overs">(0.0 ov)</span>
+        <div class="board">
+          <div class="row"><span>Try a ball</span><span id="score">0 runs</span></div>
+          <div class="num q">94 × 97</div>
+          <div class="opts">
+            <button type="button">9018</button>
+            <button type="button">9118</button>
+            <button type="button">9128</button>
           </div>
-          <div class="pinned-sc-meta">
-            <span>Target 95</span>
-            <span id="demo-last-ball" class="pinned-last-ball">Ball 1</span>
-          </div>
+          <p id="msg" aria-live="polite">Pick the answer to play your shot.</p>
         </div>
+      </section>
 
-        <div class="pinned-workbook">
-          <div class="pinned-wb-head">
-            <span class="pinned-wb-tag">Vedic Nikhilam • 4 Runs</span>
-            <span class="pinned-wb-q">94 × 97</span>
-          </div>
-          <div class="pinned-steps">
-            <div class="demo-step" data-step="1">1. Deficits from 100: 94 is −6, 97 is −3</div>
-            <div class="demo-step" data-step="2">2. Left half: cross-subtract 94 − 3 = 91</div>
-            <div class="demo-step" data-step="3">3. Right half: multiply 6 × 3 = 18 → 9118</div>
-            <div class="demo-step demo-reward" data-step="4">+4 Runs — Pierces the cover gap</div>
+      <section class="story">
+        <div class="stick">
+          <h2>Watch the sutra hit a four</h2>
+          <div class="pitch"><div id="ball"></div></div>
+          <div class="steps">
+            <div class="step"><b>1</b>Distance from 100: 94 is 6 short, 97 is 3 short.</div>
+            <div class="step"><b>2</b>Cross-subtract: 94 − 3 = 91.</div>
+            <div class="step"><b>3</b>Multiply the gaps: 6 × 3 = 18. Answer: 9118.</div>
           </div>
         </div>
       </section>
 
-      <!-- 4. Game Modes Slide In + Final Play Button -->
-      <div id="landing-modes-section" class="landing-modes-section">
-        <h3 class="modes-heading">Choose your match</h3>
-        <div class="mode-grid">
-          <button class="mode-card" data-mode="superover">
-            <div class="mode-icon">
-              <svg class="ui-icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            </div>
-            <div class="mode-title">Super Over</div>
-            <div class="mode-meta">6 Balls • 2 Wickets • Target 22</div>
-            <div class="mode-desc">60-second adrenaline rush. Every ball counts.</div>
+      <section class="modes" id="landing-modes-section">
+        <h2>Choose your match</h2>
+        <div class="cards mode-grid">
+          <button class="card mode-card" data-mode="superover" type="button">
+            <h3>Super over</h3>
+            <p>6 balls, 2 wickets, target 22.</p>
             <div class="mode-best hidden" id="best-superover"></div>
           </button>
-
-          <button class="mode-card featured" data-mode="t5">
-            <div class="mode-badge">POPULAR</div>
-            <div class="mode-icon">
-              <svg class="ui-icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 5h12v6a6 6 0 0 1-12 0V5Z"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
-            </div>
-            <div class="mode-title">T5 Chase</div>
-            <div class="mode-meta">30 Balls • 3 Wickets • Target 95</div>
-            <div class="mode-desc">Build partnerships, unlock Free Hits, win the cup.</div>
+          <button class="card mode-card featured" data-mode="t5" type="button">
+            <h3>T5 chase</h3>
+            <p>30 balls, 3 wickets, target 95.</p>
             <div class="mode-best hidden" id="best-t5"></div>
           </button>
-
-          <button class="mode-card" data-mode="endless">
-            <div class="mode-icon">
-              <svg class="ui-icon lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>
-            </div>
-            <div class="mode-title">Net Practice</div>
-            <div class="mode-meta">Endless • 3 Wickets • High Score</div>
-            <div class="mode-desc">How many runs can you pile up before getting bowled?</div>
+          <button class="card mode-card" data-mode="endless" type="button">
+            <h3>Net practice</h3>
+            <p>Endless balls, 3 wickets, chase your high score.</p>
             <div class="mode-best hidden" id="best-endless"></div>
           </button>
         </div>
 
-        <div class="landing-final-cta">
-          <button id="landing-final-play-btn" class="primary-btn" type="button">Play T5 Chase</button>
+        <div class="account-status hidden" id="account-status-bar">
+          <span id="account-status-text">Playing as Guest (scores saved on this device)</span>
+          <button id="account-status-action" class="link-btn" type="button">Sign in with Google / Email</button>
         </div>
-      </div>
 
-      <div class="account-status hidden" id="account-status-bar">
-        <span id="account-status-text">Playing as Guest (scores saved on this device)</span>
-        <button id="account-status-action" class="link-btn">Sign in with Google / Email</button>
-      </div>
+        <button id="home-mascot" class="home-mascot" type="button" title="Open Mental Math Tricks">
+          <div class="mascot-bubble">
+            <strong>Coach Ganit:</strong> Need 150 km/h speed? <span class="mascot-cta">Learn Tricks →</span>
+          </div>
+        </button>
+      </section>
 
-      <!-- Platform Mascot (Coach Ganit) -->
-      <button id="home-mascot" class="home-mascot" type="button" title="Open Mental Math Tricks">
-        <div class="mascot-avatar" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="44" height="44">
-            <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#17211B" stroke-width="2.5"/>
-            <path d="M14 24 Q32 10 50 24 Z" fill="#1F6B45"/>
-            <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
-            <circle cx="24" cy="33" r="2.6" fill="#0f172a"/>
-            <circle cx="40" cy="33" r="2.6" fill="#0f172a"/>
-            <path d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="51" cy="46" r="7" fill="#A8322D" stroke="#ffffff" stroke-width="1.8"/>
-          </svg>
-        </div>
-        <div class="mascot-bubble">
-          <strong>Coach Ganit:</strong> Need 150 km/h speed? <span class="mascot-cta">Learn Tricks →</span>
-        </div>
-      </button>
-    </section>
+      <section class="end">
+        <h2>Your innings starts now</h2>
+        <button id="landing-final-play-btn" class="btn" type="button">Play now</button>
+      </section>
+    </div>
 
     <!-- Active Match Screen -->
     <main id="game-screen" class="game-screen hidden">

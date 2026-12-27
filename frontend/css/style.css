@@ -3469,197 +3469,364 @@ body {
 }
 
 /* ==========================================================================
-   GSAP LANDING SEQUENCE & PUNCHY IN-GAME EVENT MOTION
+   REFERENCE LANDING PAGE (Exact Reference Visuals, Fonts, Colours & Motion)
    ========================================================================== */
-.hero-block {
+body.on-landing {
+  --night: #06281b;
+  --field: #0e5b3a;
+  --chalk: #f3faf5;
+  --six: #ffc928;
+  --ball: #d7352f;
+  background: var(--night);
+  color: var(--chalk);
+  font: 400 17px/1.5 Figtree, system-ui, sans-serif;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+
+body.on-landing .app-shell {
+  max-width: 100%;
+  gap: 0;
+}
+
+body.on-landing .top-bar {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 16px;
+  padding: 12px max(20px, calc((100% - 1080px) / 2));
+  background: var(--night);
+  border-bottom: 1px solid rgba(243, 250, 245, 0.14);
 }
 
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+body.on-landing .brand-badge {
+  background: var(--six);
+  color: var(--night);
+  font-family: Teko, Impact, sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  border-radius: 6px;
 }
 
-.hero-actions a.secondary-btn {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
+body.on-landing .brand h1 {
+  font-family: Teko, Impact, sans-serif;
+  font-weight: 700;
+  font-size: 1.55rem;
+  color: var(--chalk);
 }
 
-/* 2. Cricket Ball Path */
-.landing-path-section {
-  position: relative;
+body.on-landing .subtitle {
+  color: var(--chalk);
+  opacity: 0.78;
+}
+
+body.on-landing .icon-btn,
+body.on-landing .auth-pill {
+  background: var(--field);
+  color: var(--chalk);
+  border: 1px solid rgba(243, 250, 245, 0.2);
+  border-radius: 8px;
+}
+
+body.on-landing .icon-btn:hover,
+body.on-landing .auth-pill:hover {
+  border-color: var(--six);
+  background: var(--field);
+}
+
+body.on-landing .user-menu {
+  background: var(--night);
+  border-color: rgba(243, 250, 245, 0.22);
+}
+
+body.on-landing .user-menu-item {
+  color: var(--chalk);
+}
+
+body.on-landing .user-menu-item:hover {
+  background: var(--field);
+}
+
+body.on-landing .start-screen {
   width: 100%;
-  height: 90px;
-  margin: 16px 0;
-  overflow: hidden;
-}
-
-.landing-ball-svg {
-  width: 100%;
-  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
   display: block;
 }
 
-.landing-ball {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--ball-red);
-  border: 2px solid var(--bg-surface);
-  will-change: transform, opacity;
-  pointer-events: none;
+body.on-landing .start-screen h1,
+body.on-landing .start-screen h2,
+body.on-landing .start-screen h3,
+body.on-landing .start-screen .num {
+  font-family: Teko, Impact, sans-serif;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 3. Pinned Trick + Live Scoreboard */
-.landing-pinned-trick {
-  width: 100%;
-  background: var(--bg-page);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 16px;
-  margin: 16px 0 24px;
+body.on-landing .start-screen h1 {
+  font-size: clamp(3.6rem, 10vw, 8rem);
+  color: var(--chalk);
+}
+
+body.on-landing .start-screen h2 {
+  font-size: clamp(2.6rem, 6vw, 4.5rem);
+  margin-bottom: 0;
+}
+
+body.on-landing .start-screen > section {
+  padding: 64px max(20px, calc((100% - 1080px) / 2));
+}
+
+body.on-landing .hero {
+  min-height: 88vh;
   display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 16px;
-  align-items: start;
+  gap: 40px;
+  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  background: repeating-linear-gradient(90deg, var(--field) 0 90px, #0c5234 90px 180px);
 }
 
-@media (max-width: 720px) {
-  .landing-pinned-trick {
-    grid-template-columns: 1fr;
-  }
+body.on-landing p.lead {
+  max-width: 34ch;
+  margin: 16px 0 28px;
+  font-size: 1.15rem;
+  color: var(--chalk);
 }
 
-.pinned-scorecard {
-  background: var(--bg-surface);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+body.on-landing .btn {
+  display: inline-block;
+  background: var(--six);
+  color: var(--night);
+  font: 800 1.05rem Figtree, sans-serif;
+  padding: 15px 28px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 #a57c00;
+  cursor: pointer;
+  text-decoration: none;
 }
 
-.pinned-sc-top {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+body.on-landing .btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #a57c00;
 }
 
-.pinned-score-val {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 2rem;
-  line-height: 1;
-  color: var(--text-ink);
-  font-variant-numeric: tabular-nums;
+body.on-landing .board {
+  background: var(--chalk);
+  color: var(--night);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 12px 0 var(--night);
 }
 
-.pinned-overs {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.pinned-sc-meta {
+body.on-landing .board .row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--muted);
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
+  font-weight: 800;
 }
 
-.pinned-last-ball.scored {
-  color: var(--pitch);
+body.on-landing .board .q {
+  font-size: clamp(3.6rem, 8vw, 6rem);
+  text-align: center;
+  margin: 18px 0 8px;
 }
 
-.pinned-workbook {
-  background: var(--bg-surface);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 16px;
+body.on-landing .board .opts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 
-.pinned-wb-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--rule);
+body.on-landing .board .opts button {
+  font: 700 2rem Teko, sans-serif;
+  padding: 12px 0 6px;
+  border: 2px solid var(--night);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--night);
+  cursor: pointer;
 }
 
-.pinned-wb-tag {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--pitch);
-}
-
-.pinned-wb-q {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.5rem;
-  color: var(--text-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.pinned-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.demo-step {
-  background: var(--bg-page);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding: 8px 12px;
-  font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
-  will-change: transform, opacity;
-}
-
-.demo-step.demo-reward {
-  border-color: var(--pitch);
-  color: var(--pitch);
+body.on-landing #msg {
+  min-height: 3em;
+  margin-top: 14px;
   font-weight: 600;
 }
 
-/* 4. Modes Section + Final Play CTA */
-.landing-modes-section {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+body.on-landing .story {
+  height: 300vh;
+  padding-block: 0;
 }
 
-.modes-heading {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.4rem;
-  color: var(--text-ink);
+body.on-landing .stick {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  height: 100vh;
+  display: grid;
+  align-content: center;
+  gap: 20px;
 }
 
-.landing-final-cta {
-  display: flex;
+body.on-landing .pitch {
+  position: relative;
+  height: 90px;
+  border-radius: 8px;
+  background: #d9b779;
+}
+
+body.on-landing .pitch:after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 20px;
+  width: 28px;
+  height: 50px;
+  background: repeating-linear-gradient(90deg, var(--night) 0 5px, transparent 5px 11.5px);
+}
+
+body.on-landing #ball {
+  position: absolute;
+  left: 12px;
+  top: 31px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ball);
+  border-right: 3px dashed #fff;
+}
+
+body.on-landing .steps {
+  display: grid;
+  gap: 12px;
+}
+
+body.on-landing .step {
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--chalk);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+body.on-landing.js .step {
+  opacity: 0.25;
+}
+
+body.on-landing.js .step.on {
+  opacity: 1;
+  transform: translateX(8px);
+}
+
+body.on-landing .step b {
+  font: 700 2.2rem Teko, sans-serif;
+  color: var(--six);
+  margin-right: 12px;
+}
+
+body.on-landing .modes {
+  background: var(--chalk);
+  color: var(--night);
+}
+
+body.on-landing .cards {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+body.on-landing .modes .card {
+  border: 0;
+  border-radius: 12px;
+  padding: 24px;
+  background: var(--field);
+  color: var(--chalk);
+  text-align: left;
+  cursor: pointer;
+}
+
+body.on-landing .modes .card:nth-child(2) {
+  background: var(--ball);
+}
+
+body.on-landing .modes .card:nth-child(3) {
+  background: var(--night);
+}
+
+body.on-landing .modes .card:hover {
+  transform: none;
+  border: 0;
+}
+
+body.on-landing .modes .card h3 {
+  font-size: 2.6rem;
+  color: var(--chalk);
+  margin-bottom: 6px;
+}
+
+body.on-landing .modes .card p {
+  color: var(--chalk);
+  opacity: 0.92;
+  font-size: 0.98rem;
+}
+
+body.on-landing .modes .mode-best {
+  background: rgba(243, 250, 245, 0.14);
+  border: 1px solid rgba(255, 201, 40, 0.55);
+  color: var(--six);
+  margin-top: 12px;
+}
+
+body.on-landing .account-status {
+  color: var(--night);
   justify-content: flex-start;
-  margin-top: 8px;
+  margin-top: 18px;
+}
+
+body.on-landing .account-status .link-btn {
+  color: var(--field);
+}
+
+body.on-landing .home-mascot {
+  background: #fff;
+  border: 2px solid var(--night);
+  color: var(--night);
+  border-radius: 10px;
+  margin-top: 16px;
+  width: auto;
+}
+
+body.on-landing .mascot-cta {
+  color: var(--field);
+}
+
+body.on-landing .end {
+  text-align: center;
+  background: var(--night);
+  color: var(--chalk);
+}
+
+body.on-landing .end h2 {
+  margin-bottom: 24px;
+}
+
+body.on-landing a:focus-visible,
+body.on-landing button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.on-landing .story {
+    height: auto;
+    padding-block: 48px;
+  }
+
+  body.on-landing .stick {
+    position: static;
+    height: auto;
+  }
+
+  body.on-landing.js .step {
+    opacity: 1;
+  }
 }
 
 /* Fast, punchy in-game event motion (150-400ms, transform + opacity only) */
