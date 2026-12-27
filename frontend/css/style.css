@@ -3731,6 +3731,7 @@ body.on-landing .start-screen h1 {
 body.on-landing .start-screen h2 {
   font-size: clamp(2.6rem, 6vw, 4.5rem);
   margin-bottom: 0;
+  color: var(--chalk);
 }
 
 body.on-landing .start-screen > section {
@@ -3975,6 +3976,10 @@ body.on-landing .modes {
   color: var(--night);
 }
 
+body.on-landing .modes h2 {
+  color: var(--night);
+}
+
 body.on-landing .cards {
   display: grid;
   gap: 18px;
@@ -4055,6 +4060,7 @@ body.on-landing .end {
 
 body.on-landing .end h2 {
   margin-bottom: 24px;
+  color: var(--chalk);
 }
 
 body.on-landing a:focus-visible,
