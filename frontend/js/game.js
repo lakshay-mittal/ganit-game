@@ -1994,6 +1994,7 @@ function initLandingGsapScroll() {
     },
     { passive: true }
   );
+  window.addEventListener("resize", updateLandingHeaderScroll, { passive: true });
   updateLandingHeaderScroll();
 
   document.querySelectorAll("[data-landing-mode]").forEach((btn) => {

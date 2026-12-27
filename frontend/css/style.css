@@ -3470,8 +3470,10 @@ body.on-landing .app-shell {
 }
 
 body.on-landing .top-bar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 60;
   width: 100%;
   padding: 12px clamp(20px, 3vw, 48px);
@@ -3607,7 +3609,7 @@ body.on-landing .user-menu-item:hover {
 
 body.on-landing .start-screen {
   width: 100%;
-  padding: 0;
+  padding: 62px 0 0;
   background: transparent;
   border: 0;
   display: block;
