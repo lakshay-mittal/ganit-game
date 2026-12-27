@@ -354,6 +354,45 @@
       return { ...optimistic, syncPromise };
     },
 
+    getCachedPerformanceSummary() {
+      if (!currentUser) return null;
+      try {
+        const raw = localStorage.getItem(`gpl_perf_u_${currentUser.id}`);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+
+    async getPlayerPerformanceSummary() {
+      if (!client || !currentUser) return null;
+      try {
+        const { data, error } = await client
+          .from("matches")
+          .select("strike_rate, accuracy")
+          .eq("user_id", currentUser.id)
+          .order("played_at", { ascending: false })
+          .limit(10);
+        if (error || !Array.isArray(data) || !data.length) return null;
+        const avgAcc = Math.round(data.reduce((s, r) => s + (Number(r.accuracy) || 0), 0) / data.length);
+        const avgSr = Math.round(data.reduce((s, r) => s + (Number(r.strike_rate) || 0), 0) / data.length);
+        const recommendedLevel = avgAcc >= 80 && avgSr >= 300 ? 3 : avgAcc >= 58 && avgSr >= 200 ? 2 : 1;
+        const summary = {
+          matchesCount: data.length,
+          avgAcc,
+          avgSr,
+          recommendedLevel,
+          ts: Date.now(),
+        };
+        try {
+          localStorage.setItem(`gpl_perf_u_${currentUser.id}`, JSON.stringify(summary));
+        } catch {}
+        return summary;
+      } catch {
+        return this.getCachedPerformanceSummary();
+      }
+    },
+
     async loadBestScores() {
       if (!client || !currentUser) {
         return readLocalBest();

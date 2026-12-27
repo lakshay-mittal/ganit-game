@@ -2,6 +2,7 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const leaderboardHandler = require("../api/leaderboard");
 const tourStatusHandler = require("../api/tour-status");
+const tricksHandler = require("../api/tricks");
 
 function mockRes() {
   return {
@@ -146,6 +147,27 @@ describe("Serverless API Endpoints", () => {
       else process.env.SUPABASE_URL = prevUrl;
       if (prevKey === undefined) delete process.env.SUPABASE_ANON_KEY;
       else process.env.SUPABASE_ANON_KEY = prevKey;
+    }
+  });
+
+  it("api/tricks validates method/mode and gracefully falls back without GEMINI_API_KEY", async () => {
+    const rGet = mockRes();
+    await tricksHandler({ method: "GET" }, rGet);
+    assert.equal(rGet.statusCode, 405);
+
+    const rBad = mockRes();
+    await tricksHandler({ method: "POST", body: { mode: "evil" } }, rBad);
+    assert.equal(rBad.statusCode, 400);
+
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const rOk = mockRes();
+      await tricksHandler({ method: "POST", body: { mode: "level", level: 2 } }, rOk);
+      assert.equal(rOk.statusCode, 200);
+      assert.deepEqual(rOk.body, { tricks: [], aiGenerated: false });
+    } finally {
+      if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
     }
   });
 });

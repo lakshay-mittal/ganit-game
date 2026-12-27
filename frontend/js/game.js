@@ -495,6 +495,9 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
 
   state.ballDetails.push({
     category: state.currentQ?.category || "MENTAL MATH",
+    prompt: state.currentQ?.prompt || "",
+    answer: state.currentQ?.answer,
+    hint: state.currentQ?.hint || "",
     correct: isCorrect,
     timeMs: Math.max(0, Math.round(elapsedMs || 0)),
   });
@@ -1104,48 +1107,132 @@ const TRICKS_DATA = [
   },
 ];
 
+let activeTricks = [];
+let activeTrickFilter = "1";
 let trickIndex = 0;
 let trickTouchStartX = 0;
+
+function getSlideLevel(t) {
+  if (t.level) return Number(t.level);
+  if (String(t.tier).includes("6")) return 3;
+  if (String(t.tier).includes("4")) return 2;
+  return 1;
+}
+
+function buildPracticeOptions(answer) {
+  const ans = Number(answer);
+  const offsets = [-12, -10, -4, -2, 2, 4, 8, 10, 12];
+  const set = new Set([ans]);
+  while (set.size < 3) {
+    const off = offsets[Math.floor(Math.random() * offsets.length)];
+    const cand = Math.max(1, ans + off);
+    if (cand !== ans) set.add(cand);
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+function generateDynamicPractice(level) {
+  const tier = [1, 2, 3].includes(Number(level)) ? Number(level) : 1;
+  if (typeof window.generateQuestion === "function") {
+    const q = window.generateQuestion(tier);
+    return {
+      prompt: `${q.prompt} = ?`,
+      options: buildPracticeOptions(q.answer),
+      answer: q.answer,
+      praise: `Spot on! ${q.hint.split(" | ").pop() || `Answer is ${q.answer}`}.`,
+    };
+  }
+  const a = 12 + Math.floor(Math.random() * 40);
+  return {
+    prompt: `${a} × 11 = ?`,
+    options: buildPracticeOptions(a * 11),
+    answer: a * 11,
+    praise: `Clean! ${a} × 11 = ${a * 11}.`,
+  };
+}
+
+function buildTargetedRemediationSlides(missedBalls) {
+  if (!Array.isArray(missedBalls) || !missedBalls.length) return [];
+  const seen = new Set();
+  const slides = [];
+  for (const b of missedBalls) {
+    const key = `${b.category}:${b.prompt}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const idx = mapCategoryToTrickIndex(b.category);
+    const refTrick = TRICKS_DATA[idx] || TRICKS_DATA[0];
+    const lvl = getSlideLevel(refTrick);
+    const parts = String(b.hint || "")
+      .split(" | ")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const steps = parts.length
+      ? parts.map((text, i) => ({
+          label: i === parts.length - 1 ? "Answer" : `Step ${i + 1}`,
+          text,
+          final: i === parts.length - 1,
+        }))
+      : refTrick.steps;
+
+    slides.push({
+      title: `${b.category} • Remediation`,
+      tier: "MISSED BALL",
+      level: lvl,
+      example: b.prompt || refTrick.example,
+      coach: `You missed "${b.prompt}". Walk through this shortcut, then drill a fresh one below!`,
+      steps,
+      practice: generateDynamicPractice(lvl),
+      targeted: true,
+    });
+    if (slides.length >= 4) break;
+  }
+  return slides;
+}
 
 function buildTrickTrack() {
   const track = el("trick-track");
   if (!track) return;
-  track.innerHTML = TRICKS_DATA.map(
-    (t, idx) => `
+  track.innerHTML = activeTricks
+    .map(
+      (t, idx) => `
     <div class="trick-slide-card ${idx === trickIndex ? "active" : ""}" data-slide="${idx}">
       <div class="trick-title-row">
-        <div class="trick-title">${t.title}</div>
-        <span class="trick-tier-pill">${t.tier}</span>
+        <div class="trick-title">${escapeHtml(t.title)}</div>
+        <span class="trick-tier-pill">${escapeHtml(t.aiGenerated ? "AI • " + t.tier : t.tier)}</span>
       </div>
-      <div class="trick-example">${t.example}</div>
+      <div class="trick-example">${escapeHtml(t.example)}</div>
       <div class="trick-steps">
         ${t.steps
           .map(
             (s) => `
           <div class="trick-step ${s.final ? "final" : ""}">
-            <span class="trick-step-num">${s.label}</span>
-            <span>${s.text}</span>
+            <span class="trick-step-num">${escapeHtml(s.label)}</span>
+            <span>${escapeHtml(s.text)}</span>
           </div>`
           )
           .join("")}
       </div>
       <div class="trick-practice">
-        <div class="practice-label">TRY IT: ${t.practice.prompt}</div>
+        <div class="practice-header">
+          <div class="practice-label">TRY IT: ${escapeHtml(t.practice.prompt)}</div>
+          <button class="practice-refresh-btn" type="button" data-refresh-idx="${idx}">New Q ↻</button>
+        </div>
         <div class="practice-options">
           ${t.practice.options
             .map(
               (opt) =>
-                `<button class="practice-opt" type="button" data-val="${opt}">${opt}</button>`
+                `<button class="practice-opt" type="button" data-val="${Number(opt)}">${Number(opt)}</button>`
             )
             .join("")}
         </div>
       </div>
     </div>`
-  ).join("");
+    )
+    .join("");
 }
 
 function updateTrickDeck() {
-  const t = TRICKS_DATA[trickIndex];
+  const t = activeTricks[trickIndex] || TRICKS_DATA[0];
   const counterEl = el("trick-counter");
   const speechEl = el("coach-speech");
   const coachBar = el("coach-bar");
@@ -1154,18 +1241,18 @@ function updateTrickDeck() {
   const prevBtn = el("trick-prev-btn");
   const track = el("trick-track");
 
-  if (counterEl) counterEl.textContent = `Trick ${trickIndex + 1} of ${TRICKS_DATA.length}`;
+  if (counterEl) counterEl.textContent = `Trick ${trickIndex + 1} of ${activeTricks.length}`;
   if (speechEl) speechEl.textContent = t.coach;
   if (coachBar) coachBar.classList.remove("celebrate", "oops");
   if (progressBar) {
-    progressBar.style.width = `${Math.round(((trickIndex + 1) / TRICKS_DATA.length) * 100)}%`;
+    progressBar.style.width = `${Math.round(((trickIndex + 1) / Math.max(1, activeTricks.length)) * 100)}%`;
   }
   if (prevBtn) {
     prevBtn.disabled = trickIndex === 0;
     prevBtn.style.visibility = trickIndex === 0 ? "hidden" : "visible";
   }
   if (nextBtn) {
-    nextBtn.textContent = trickIndex === TRICKS_DATA.length - 1 ? "Done — Let's Play" : "Next →";
+    nextBtn.textContent = trickIndex === activeTricks.length - 1 ? "Done — Let's Play" : "Next →";
   }
 
   if (track) {
@@ -1178,11 +1265,88 @@ function updateTrickDeck() {
 
   const dotsEl = el("trick-dots");
   if (dotsEl) {
-    dotsEl.innerHTML = TRICKS_DATA.map(
-      (_, idx) =>
-        `<button class="trick-dot ${idx === trickIndex ? "active" : ""}" type="button" data-idx="${idx}" aria-label="Trick ${idx + 1}"></button>`
-    ).join("");
+    dotsEl.innerHTML = activeTricks
+      .map(
+        (_, idx) =>
+          `<button class="trick-dot ${idx === trickIndex ? "active" : ""}" type="button" data-idx="${idx}" aria-label="Trick ${idx + 1}"></button>`
+      )
+      .join("");
   }
+}
+
+function syncLevelPills(levelKey, hintText) {
+  const hintEl = el("trick-level-hint");
+  if (hintEl && hintText) hintEl.textContent = hintText;
+  const targetedPill = el("trick-targeted-pill");
+  if (targetedPill) {
+    targetedPill.classList.toggle("hidden", levelKey !== "targeted");
+  }
+  document.querySelectorAll(".trick-level-pill").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.level === String(levelKey));
+  });
+}
+
+function fetchAiTricksInBackground(mode, level, missedBalls) {
+  if (typeof fetch !== "function") return;
+  fetch("/api/tricks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      mode,
+      level: Number(level) || 1,
+      missed: (missedBalls || []).map((m) => ({
+        category: m.category,
+        prompt: m.prompt,
+        answer: m.answer,
+        hint: m.hint,
+      })),
+    }),
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data?.aiGenerated || !Array.isArray(data.tricks) || !data.tricks.length) return;
+      const modal = el("tricks-modal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      if (mode === "remediate" && activeTrickFilter !== "targeted") return;
+      if (mode === "level" && String(activeTrickFilter) !== String(level)) return;
+      activeTricks = [...data.tricks, ...activeTricks].slice(0, 6);
+      trickIndex = Math.min(trickIndex, activeTricks.length - 1);
+      buildTrickTrack();
+      updateTrickDeck();
+    })
+    .catch(() => {});
+}
+
+function applyTrickLevel(levelKey, { missedBalls = null, hintText = "" } = {}) {
+  activeTrickFilter = String(levelKey);
+  trickIndex = 0;
+
+  if (levelKey === "targeted" && Array.isArray(missedBalls) && missedBalls.length) {
+    activeTricks = buildTargetedRemediationSlides(missedBalls);
+    syncLevelPills("targeted", hintText || "Targeted Practice • Dedicated drills for your missed balls");
+    buildTrickTrack();
+    updateTrickDeck();
+    fetchAiTricksInBackground("remediate", 2, missedBalls);
+    return;
+  }
+
+  if (levelKey === "all") {
+    activeTricks = TRICKS_DATA.map((t) => ({
+      ...t,
+      practice: generateDynamicPractice(getSlideLevel(t)),
+    }));
+  } else {
+    const lvl = Number(levelKey) || 1;
+    activeTricks = TRICKS_DATA.filter((t) => getSlideLevel(t) === lvl).map((t) => ({
+      ...t,
+      practice: generateDynamicPractice(lvl),
+    }));
+    fetchAiTricksInBackground("level", lvl, null);
+  }
+
+  syncLevelPills(levelKey, hintText);
+  buildTrickTrack();
+  updateTrickDeck();
 }
 
 function popModalFromOrigin(modal, triggerEl) {
@@ -1198,23 +1362,50 @@ function popModalFromOrigin(modal, triggerEl) {
   card.classList.add("pop-from-origin");
 }
 
-function openTricksModal(e, startIdx = 0) {
+function openTricksModal(e, options = {}) {
   if (!screens.game.classList.contains("hidden") && state.phase === "question") return;
-  const maxIdx = Math.max(0, TRICKS_DATA.length - 1);
-  trickIndex = Math.max(0, Math.min(maxIdx, Number(startIdx) || 0));
-  buildTrickTrack();
-  updateTrickDeck();
   const modal = el("tricks-modal");
-  if (modal) {
-    popModalFromOrigin(modal, e?.currentTarget);
-    modal.classList.remove("hidden");
+  if (!modal) return;
+
+  if (options && Array.isArray(options.missedBalls) && options.missedBalls.length) {
+    applyTrickLevel("targeted", { missedBalls: options.missedBalls });
+  } else if (user && window.gplBackend) {
+    const cachedPerf = window.gplBackend.getCachedPerformanceSummary?.();
+    const recLvl = cachedPerf?.recommendedLevel || 1;
+    const hint = cachedPerf
+      ? `Recommended: Level ${recLvl} (based on your ${cachedPerf.matchesCount} matches • ${cachedPerf.avgAcc}% avg acc)`
+      : "Pick any level below — your match stats will personalize this automatically:";
+    applyTrickLevel(String(recLvl), { hintText: hint });
+    window.gplBackend.getPlayerPerformanceSummary?.().then((freshPerf) => {
+      if (!freshPerf || modal.classList.contains("hidden") || activeTrickFilter === "targeted") return;
+      const freshHint = `Recommended: Level ${freshPerf.recommendedLevel} (based on your ${freshPerf.matchesCount} matches • ${freshPerf.avgAcc}% avg acc)`;
+      if (!cachedPerf || freshPerf.recommendedLevel !== recLvl) {
+        applyTrickLevel(String(freshPerf.recommendedLevel), { hintText: freshHint });
+      } else {
+        syncLevelPills(String(activeTrickFilter), freshHint);
+      }
+    });
+  } else {
+    applyTrickLevel("1", {
+      hintText: "Which level tricks do you want? Pick Level 1, 2, or 3 below:",
+    });
   }
+
+  popModalFromOrigin(modal, e?.currentTarget);
+  modal.classList.remove("hidden");
 }
 
 el("summary-coach")?.addEventListener("click", (e) => {
   const btn = e.target.closest(".summary-practice-btn");
   if (!btn) return;
-  openTricksModal(e, Number(btn.dataset.trickIdx));
+  const targetIdx = Number(btn.dataset.trickIdx);
+  const missedForTopic = state.ballDetails.filter(
+    (b) => !b.correct && mapCategoryToTrickIndex(b.category) === targetIdx
+  );
+  const allMissed = state.ballDetails.filter((b) => !b.correct);
+  openTricksModal(e, {
+    missedBalls: missedForTopic.length ? missedForTopic : allMissed,
+  });
 });
 
 function closeTricksModal() {
@@ -1224,13 +1415,27 @@ function closeTricksModal() {
 
 function stepTrick(delta, { allowCloseOnEnd = true } = {}) {
   if (delta < 0 && trickIndex === 0) return;
-  if (delta > 0 && trickIndex === TRICKS_DATA.length - 1) {
+  if (delta > 0 && trickIndex >= activeTricks.length - 1) {
     if (allowCloseOnEnd) closeTricksModal();
     return;
   }
   trickIndex += delta;
   updateTrickDeck();
 }
+
+el("trick-level-pills")?.addEventListener("click", (e) => {
+  const pill = e.target.closest(".trick-level-pill");
+  if (!pill) return;
+  const lvl = pill.dataset.level;
+  if (lvl === "targeted") return;
+  const labels = {
+    "1": "Level 1 • Warm-Up shortcuts (tap any level anytime)",
+    "2": "Level 2 • Pro shortcuts (tap any level anytime)",
+    "3": "Level 3 • Master shortcuts (tap any level anytime)",
+    all: "Showing all 10 Vedic & Desi mental math tricks",
+  };
+  applyTrickLevel(lvl, { hintText: labels[lvl] || "" });
+});
 
 el("how-to-btn")?.addEventListener("click", openTricksModal);
 el("home-mascot")?.addEventListener("click", openTricksModal);
@@ -1239,11 +1444,23 @@ el("trick-prev-btn")?.addEventListener("click", () => stepTrick(-1));
 el("trick-next-btn")?.addEventListener("click", () => stepTrick(1));
 
 el("trick-track")?.addEventListener("click", (e) => {
+  const refreshBtn = e.target.closest(".practice-refresh-btn");
+  if (refreshBtn) {
+    const rIdx = Number(refreshBtn.dataset.refreshIdx);
+    const slideItem = activeTricks[rIdx];
+    if (slideItem) {
+      slideItem.practice = generateDynamicPractice(getSlideLevel(slideItem));
+      buildTrickTrack();
+      updateTrickDeck();
+    }
+    return;
+  }
   const optBtn = e.target.closest(".practice-opt");
   if (!optBtn) return;
   const slide = optBtn.closest(".trick-slide-card");
   const idx = slide ? Number(slide.dataset.slide) : trickIndex;
-  const t = TRICKS_DATA[idx];
+  const t = activeTricks[idx];
+  if (!t) return;
   const val = Number(optBtn.dataset.val);
   const coachBar = el("coach-bar");
   const speechEl = el("coach-speech");
@@ -1302,7 +1519,7 @@ el("trick-stage")?.addEventListener(
   (e) => {
     const dx = e.changedTouches[0].clientX - trickTouchStartX;
     if (Math.abs(dx) > 45) {
-      if (dx < 0 && trickIndex < TRICKS_DATA.length - 1) {
+      if (dx < 0 && trickIndex < activeTricks.length - 1) {
         trickIndex += 1;
       } else if (dx > 0 && trickIndex > 0) {
         trickIndex -= 1;

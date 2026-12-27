@@ -31,6 +31,9 @@ describe("HTML, Security & Schema Contracts", () => {
       "confirm-exit-btn",
       "leaderboard-modal",
       "leaderboard-body",
+      "trick-level-pills",
+      "trick-level-hint",
+      "trick-targeted-pill",
     ];
     for (const id of requiredIds) {
       assert.ok(html.includes(`id="${id}"`), `Missing DOM id="${id}" in index.html`);
@@ -158,6 +161,8 @@ describe("Frontend Security, Resilience & Flow Helpers", () => {
   it("pops Tricks modal from trigger origin and prevents ArrowRight from closing on last page", () => {
     assert.ok(gameCode.includes("popModalFromOrigin(modal, e?.currentTarget)"));
     assert.ok(gameCode.includes('e.key === "ArrowRight") stepTrick(1, { allowCloseOnEnd: false })'));
+    assert.ok(gameCode.includes("buildTargetedRemediationSlides"));
+    assert.ok(gameCode.includes("getPlayerPerformanceSummary"));
   });
 
   it("build script produces opaque hashed assets with zero internal filenames in dist/index.html", () => {
