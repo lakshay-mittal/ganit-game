@@ -2064,12 +2064,13 @@ function initLandingGsapScroll() {
       });
 
       const cardsTween = window.gsap.from(".modes .card", {
-        y: 40,
+        y: 18,
         opacity: 0,
-        stagger: 0.1,
-        duration: 0.55,
+        stagger: 0.08,
+        duration: 0.45,
         ease: "power3.out",
-        scrollTrigger: { trigger: ".modes .cards", start: "top 82%" },
+        clearProps: "transform",
+        scrollTrigger: { trigger: ".modes .cards", start: "top 92%", once: true },
       });
       landingTriggers.push(storyTrigger);
       if (cardsTween.scrollTrigger) landingTriggers.push(cardsTween.scrollTrigger);

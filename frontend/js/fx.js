@@ -1097,7 +1097,7 @@
   const canHover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
   if (!canHover) return;
 
-  document.querySelectorAll(".mode-card, .shot-btn").forEach((card) => {
+  document.querySelectorAll(".shot-btn").forEach((card) => {
     card.addEventListener("pointermove", (e) => {
       const rect = card.getBoundingClientRect();
       const x = e.clientX - rect.left;
