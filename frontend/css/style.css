@@ -98,7 +98,7 @@ code,
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1200px;
+  max-width: 100%;
   min-height: calc(100svh - 28px);
   overflow-x: clip;
   display: flex;
@@ -3653,7 +3653,7 @@ body.on-landing .app-shell {
 
 body.on-landing .top-bar {
   width: 100%;
-  padding: 12px max(20px, calc((100% - 1080px) / 2));
+  padding: 12px clamp(20px, 3vw, 48px);
   background: var(--night);
   border-bottom: 1px solid rgba(243, 250, 245, 0.14);
 }
@@ -3735,7 +3735,7 @@ body.on-landing .start-screen h2 {
 }
 
 body.on-landing .start-screen > section {
-  padding: 64px max(20px, calc((100% - 1080px) / 2));
+  padding: 64px clamp(20px, 4vw, 64px);
 }
 
 body.on-landing .hero {
