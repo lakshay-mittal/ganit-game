@@ -67,6 +67,7 @@ function build() {
     "frontend/js/fx.js",
     "frontend/js/questions.js",
     "frontend/js/ai-questions.js",
+    "frontend/js/sutra.js",
     "frontend/js/landing3d.js",
     "frontend/js/game.js",
   ];

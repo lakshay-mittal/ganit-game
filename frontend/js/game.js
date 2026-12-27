@@ -140,6 +140,7 @@ function showScreen(name) {
   if (typeof window.syncLandingScrollTriggers === "function") {
     window.syncLandingScrollTriggers(name === "start");
   }
+  window.gplSutra?.onScreenChange(name);
 }
 
 let pushedMatchHistory = false;
@@ -257,6 +258,7 @@ function showPhase(name) {
   phases[name].classList.add("phase-enter");
   el("how-to-btn")?.classList.toggle("hidden", name === "question");
   document.querySelector(".commentary-ticker")?.classList.toggle("hidden", name === "result");
+  window.gplSutra?.onBallPhase(name === "question");
 }
 
 function calcRates() {
@@ -578,6 +580,7 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
       : escapeHtml(parts[0] || "");
 
   showPhase("result");
+  window.gplSutra?.onShotOutcome(badgeClass, runs);
 
   // Check if match ended immediately (target chased, all out, or overs done)
   const { isOver } = getMatchOutcome();
@@ -1592,6 +1595,7 @@ el("trick-track")?.addEventListener("click", (e) => {
       coachBar.classList.add("celebrate");
     }
     if (speechEl) speechEl.textContent = t.practice.praise;
+    window.gplSutra?.onTricksFeedback("celebrate");
   } else {
     optBtn.classList.add("wrong");
     if (coachBar) {
@@ -1599,6 +1603,7 @@ el("trick-track")?.addEventListener("click", (e) => {
       coachBar.classList.add("oops");
     }
     if (speechEl) speechEl.textContent = `Not quite! Follow Step 1 & Step 2 above and try again!`;
+    window.gplSutra?.onTricksFeedback("oops");
   }
 });
 
