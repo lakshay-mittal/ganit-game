@@ -1933,9 +1933,16 @@ async function initGoogleGIS() {
   fallbackBtn?.classList.add("hidden");
 }
 
-window.addEventListener("load", () => {
-  initGoogleGIS();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initLandingGsapScroll, { once: true });
+} else {
   initLandingGsapScroll();
+}
+
+window.addEventListener("load", () => {
+  try {
+    initGoogleGIS();
+  } catch (_e) {}
 });
 
 // Landing-only GSAP + ScrollTrigger sequence (disabled during matches & reduced motion)
