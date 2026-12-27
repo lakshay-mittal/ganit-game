@@ -4965,70 +4965,97 @@ body.in-game .score-big.bump {
   pointer-events: none;
 }
 
+html.tour-locked,
+body.tour-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
 /* --- First-Time Platform Spotlight Tour --- */
 .platform-tour {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 70;
   isolation: isolate;
+  pointer-events: none;
 }
 
 .tour-spotlight {
   position: fixed;
   top: 0;
   left: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   pointer-events: none;
   will-change: transform, width, height;
   box-shadow:
-    0 0 0 9999px rgba(5, 8, 13, 0.74),
-    0 0 0 2.5px var(--turf);
+    0 0 0 9999px rgba(6, 40, 27, 0.76),
+    0 0 0 3px #ffc928;
   transition:
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tour-tooltip {
   position: fixed;
   top: 0;
   left: 0;
-  width: min(340px, calc(100vw - 24px));
-  background: var(--bg-card);
-  border: 1px solid rgba(47, 107, 255, 0.38);
-  border-radius: 16px;
+  width: min(350px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 2px solid #1f6b45;
+  border-radius: 12px;
   padding: 16px 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 44px rgba(6, 40, 27, 0.34);
+  pointer-events: auto;
   will-change: transform;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tour-top-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .tour-step-badge {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--turf);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1f6b45;
   letter-spacing: 0.05em;
 }
 
+.tour-top-row .muted-link {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #f6f7f4;
+  border: 1px solid #d9ded6;
+  color: #4a5950;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tour-top-row .muted-link:hover {
+  border-color: #1f6b45;
+  color: #1f6b45;
+}
+
 .tour-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #17211b;
   margin-bottom: 6px;
 }
 
 .tour-desc {
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  color: var(--muted);
+  color: #4a5950;
   line-height: 1.45;
   margin-bottom: 14px;
 }

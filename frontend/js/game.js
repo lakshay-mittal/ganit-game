@@ -2313,14 +2313,14 @@ const PLATFORM_TOUR_STEPS = [
     desc: "Test a Vedic shortcut right here—pick the answer to hit a boundary and see how fast Ganit works.",
   },
   {
-    selector: ".pitch-stage",
-    title: "See the Sutra in Action",
-    desc: "Scroll through the 3D stadium pitch to watch how Vedic math breaks a tricky multiplication into 3 quick steps.",
-  },
-  {
     selector: ".mode-grid",
     title: "Pick Your Match Format",
     desc: "Choose Super Over (6 balls), T5 Chase (30 balls), or Endless Net Practice to step up to the crease.",
+  },
+  {
+    selector: "#music-toggle",
+    title: "Control Background Music",
+    desc: "Tap here anytime to mute or unmute the math-cricket soundtrack.",
   },
   {
     selector: "#how-to-btn",
@@ -2386,17 +2386,37 @@ function positionPlatformTour() {
   tooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
 }
 
+function preventTourScroll(e) {
+  if (!el("platform-tour")?.classList.contains("hidden")) {
+    e.preventDefault();
+  }
+}
+
+function setTourScrollLock(locked) {
+  document.documentElement.classList.toggle("tour-locked", locked);
+  document.body.classList.toggle("tour-locked", locked);
+  if (locked) {
+    window.addEventListener("wheel", preventTourScroll, { passive: false });
+    window.addEventListener("touchmove", preventTourScroll, { passive: false });
+  } else {
+    window.removeEventListener("wheel", preventTourScroll);
+    window.removeEventListener("touchmove", preventTourScroll);
+  }
+}
+
 window.startPlatformTour = function () {
   if (screens.start.classList.contains("hidden")) {
     showScreen("start");
   }
   platformTourIdx = 0;
   el("platform-tour")?.classList.remove("hidden");
+  setTourScrollLock(true);
   requestAnimationFrame(positionPlatformTour);
 };
 
 function finishPlatformTour() {
   el("platform-tour")?.classList.add("hidden");
+  setTourScrollLock(false);
   window.gplBackend?.markTourCompleted();
 }
 
@@ -2412,6 +2432,7 @@ async function maybeStartPlatformTour(identity) {
 
   platformTourIdx = 0;
   el("platform-tour")?.classList.remove("hidden");
+  setTourScrollLock(true);
   requestAnimationFrame(positionPlatformTour);
 }
 
