@@ -31,9 +31,10 @@ describe("HTML, Security & Schema Contracts", () => {
       "confirm-exit-btn",
       "leaderboard-modal",
       "leaderboard-body",
-      "trick-level-pills",
-      "trick-level-hint",
-      "trick-targeted-pill",
+      "trick-rank-btn",
+      "trick-xp-pill",
+      "trick-level-picker",
+      "trick-deck-view",
     ];
     for (const id of requiredIds) {
       assert.ok(html.includes(`id="${id}"`), `Missing DOM id="${id}" in index.html`);

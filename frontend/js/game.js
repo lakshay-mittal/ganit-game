@@ -1274,15 +1274,89 @@ function updateTrickDeck() {
   }
 }
 
-function syncLevelPills(levelKey, hintText) {
-  const hintEl = el("trick-level-hint");
-  if (hintEl && hintText) hintEl.textContent = hintText;
-  const targetedPill = el("trick-targeted-pill");
-  if (targetedPill) {
-    targetedPill.classList.toggle("hidden", levelKey !== "targeted");
+const TRICK_LEVEL_LABELS = {
+  "1": "Novice • Level 1",
+  "2": "Pro • Level 2",
+  "3": "Master • Level 3",
+  targeted: "Targeted • Missed Balls",
+};
+
+let trickSolvedSet = new Set();
+
+function updateTrickXpPill() {
+  const pill = el("trick-xp-pill");
+  if (!pill) return;
+  const total = Math.max(1, activeTricks.length);
+  const solved = trickSolvedSet.size;
+  pill.textContent = `${solved}/${total} Solved • ${solved * 10} XP`;
+}
+
+function generateLevelTrickDeck(level, count = 10) {
+  const lvl = [1, 2, 3].includes(Number(level)) ? Number(level) : 1;
+  const tierLabel = lvl === 1 ? "NOVICE" : lvl === 2 ? "PRO" : "MASTER";
+  const deck = [];
+  const seenPrompts = new Set();
+
+  for (let i = 0; i < count * 4 && deck.length < count; i++) {
+    if (typeof window.generateQuestion !== "function") break;
+    const q = window.generateQuestion(lvl);
+    if (!q || seenPrompts.has(q.prompt)) continue;
+    seenPrompts.add(q.prompt);
+
+    const parts = String(q.hint || "")
+      .split(" | ")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const steps = parts.length
+      ? parts.map((text, idx) => ({
+          label: idx === parts.length - 1 ? "Answer" : `Step ${idx + 1}`,
+          text,
+          final: idx === parts.length - 1,
+        }))
+      : [{ label: "Answer", text: String(q.answer), final: true }];
+
+    const idx = mapCategoryToTrickIndex(q.category);
+    const refTrick = TRICKS_DATA[idx] || TRICKS_DATA[0];
+    deck.push({
+      title: `${q.category}`,
+      tier: `${tierLabel} • L${lvl}`,
+      level: lvl,
+      example: q.prompt,
+      coach: refTrick.coach,
+      steps,
+      practice: generateDynamicPractice(lvl),
+    });
   }
-  document.querySelectorAll(".trick-level-pill").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.level === String(levelKey));
+
+  return deck.length ? deck : TRICKS_DATA.slice(0, count);
+}
+
+function showTrickLevelPicker(subText) {
+  const picker = el("trick-level-picker");
+  const deckView = el("trick-deck-view");
+  const subEl = el("trick-picker-sub");
+  if (subEl && subText) subEl.textContent = subText;
+  document.querySelectorAll(".trick-rank-card").forEach((c) => {
+    c.classList.toggle("selected", c.dataset.level === String(activeTrickFilter));
+  });
+  picker?.classList.remove("hidden");
+  deckView?.classList.add("hidden");
+}
+
+function showTrickDeckView() {
+  el("trick-level-picker")?.classList.add("hidden");
+  el("trick-deck-view")?.classList.remove("hidden");
+}
+
+function syncLevelPills(levelKey, hintText) {
+  const rankLabel = el("trick-rank-label");
+  if (rankLabel) {
+    rankLabel.textContent = TRICK_LEVEL_LABELS[String(levelKey)] || "Novice • Level 1";
+  }
+  const counterEl = el("trick-counter");
+  if (counterEl && hintText) counterEl.textContent = hintText;
+  document.querySelectorAll(".trick-rank-card").forEach((c) => {
+    c.classList.toggle("selected", c.dataset.level === String(levelKey));
   });
 }
 
@@ -1309,7 +1383,8 @@ function fetchAiTricksInBackground(mode, level, missedBalls) {
       if (!modal || modal.classList.contains("hidden")) return;
       if (mode === "remediate" && activeTrickFilter !== "targeted") return;
       if (mode === "level" && String(activeTrickFilter) !== String(level)) return;
-      activeTricks = [...data.tricks, ...activeTricks].slice(0, 6);
+      const targetLen = mode === "remediate" ? Math.max(activeTricks.length, data.tricks.length) : 10;
+      activeTricks = [...data.tricks, ...activeTricks].slice(0, targetLen);
       trickIndex = Math.min(trickIndex, activeTricks.length - 1);
       buildTrickTrack();
       updateTrickDeck();
@@ -1320,33 +1395,27 @@ function fetchAiTricksInBackground(mode, level, missedBalls) {
 function applyTrickLevel(levelKey, { missedBalls = null, hintText = "" } = {}) {
   activeTrickFilter = String(levelKey);
   trickIndex = 0;
+  trickSolvedSet = new Set();
 
   if (levelKey === "targeted" && Array.isArray(missedBalls) && missedBalls.length) {
     activeTricks = buildTargetedRemediationSlides(missedBalls);
-    syncLevelPills("targeted", hintText || "Targeted Practice • Dedicated drills for your missed balls");
+    syncLevelPills("targeted", hintText);
+    updateTrickXpPill();
+    showTrickDeckView();
     buildTrickTrack();
     updateTrickDeck();
     fetchAiTricksInBackground("remediate", 2, missedBalls);
     return;
   }
 
-  if (levelKey === "all") {
-    activeTricks = TRICKS_DATA.map((t) => ({
-      ...t,
-      practice: generateDynamicPractice(getSlideLevel(t)),
-    }));
-  } else {
-    const lvl = Number(levelKey) || 1;
-    activeTricks = TRICKS_DATA.filter((t) => getSlideLevel(t) === lvl).map((t) => ({
-      ...t,
-      practice: generateDynamicPractice(lvl),
-    }));
-    fetchAiTricksInBackground("level", lvl, null);
-  }
-
-  syncLevelPills(levelKey, hintText);
+  const lvl = Number(levelKey) || 1;
+  activeTricks = generateLevelTrickDeck(lvl, 10);
+  syncLevelPills(String(lvl), hintText);
+  updateTrickXpPill();
+  showTrickDeckView();
   buildTrickTrack();
   updateTrickDeck();
+  fetchAiTricksInBackground("level", lvl, null);
 }
 
 function popModalFromOrigin(modal, triggerEl) {
@@ -1372,23 +1441,26 @@ function openTricksModal(e, options = {}) {
   } else if (user && window.gplBackend) {
     const cachedPerf = window.gplBackend.getCachedPerformanceSummary?.();
     const recLvl = cachedPerf?.recommendedLevel || 1;
-    const hint = cachedPerf
-      ? `Recommended: Level ${recLvl} (based on your ${cachedPerf.matchesCount} matches • ${cachedPerf.avgAcc}% avg acc)`
-      : "Pick any level below — your match stats will personalize this automatically:";
-    applyTrickLevel(String(recLvl), { hintText: hint });
+    applyTrickLevel(String(recLvl));
     window.gplBackend.getPlayerPerformanceSummary?.().then((freshPerf) => {
       if (!freshPerf || modal.classList.contains("hidden") || activeTrickFilter === "targeted") return;
-      const freshHint = `Recommended: Level ${freshPerf.recommendedLevel} (based on your ${freshPerf.matchesCount} matches • ${freshPerf.avgAcc}% avg acc)`;
       if (!cachedPerf || freshPerf.recommendedLevel !== recLvl) {
-        applyTrickLevel(String(freshPerf.recommendedLevel), { hintText: freshHint });
-      } else {
-        syncLevelPills(String(activeTrickFilter), freshHint);
+        applyTrickLevel(String(freshPerf.recommendedLevel));
       }
     });
   } else {
-    applyTrickLevel("1", {
-      hintText: "Which level tricks do you want? Pick Level 1, 2, or 3 below:",
-    });
+    let savedGuestLevel = null;
+    try {
+      savedGuestLevel = localStorage.getItem("gpl_guest_trick_level");
+    } catch {}
+    if (savedGuestLevel && ["1", "2", "3"].includes(savedGuestLevel)) {
+      applyTrickLevel(savedGuestLevel);
+    } else {
+      activeTrickFilter = "1";
+      syncLevelPills("1");
+      updateTrickXpPill();
+      showTrickLevelPicker("First time here? Pick the level you want to train at (10 fresh drills):");
+    }
   }
 
   popModalFromOrigin(modal, e?.currentTarget);
@@ -1423,18 +1495,26 @@ function stepTrick(delta, { allowCloseOnEnd = true } = {}) {
   updateTrickDeck();
 }
 
-el("trick-level-pills")?.addEventListener("click", (e) => {
-  const pill = e.target.closest(".trick-level-pill");
-  if (!pill) return;
-  const lvl = pill.dataset.level;
-  if (lvl === "targeted") return;
-  const labels = {
-    "1": "Level 1 • Warm-Up shortcuts (tap any level anytime)",
-    "2": "Level 2 • Pro shortcuts (tap any level anytime)",
-    "3": "Level 3 • Master shortcuts (tap any level anytime)",
-    all: "Showing all 10 Vedic & Desi mental math tricks",
-  };
-  applyTrickLevel(lvl, { hintText: labels[lvl] || "" });
+el("trick-rank-btn")?.addEventListener("click", () => {
+  const picker = el("trick-level-picker");
+  if (!picker) return;
+  if (picker.classList.contains("hidden")) {
+    showTrickLevelPicker("Switch level — each rank loads 10 fresh tricks & drills:");
+  } else {
+    showTrickDeckView();
+  }
+});
+
+el("trick-level-picker")?.addEventListener("click", (e) => {
+  const card = e.target.closest(".trick-rank-card");
+  if (!card) return;
+  const lvl = card.dataset.level || "1";
+  if (!user) {
+    try {
+      localStorage.setItem("gpl_guest_trick_level", lvl);
+    } catch {}
+  }
+  applyTrickLevel(lvl);
 });
 
 el("how-to-btn")?.addEventListener("click", openTricksModal);
@@ -1469,6 +1549,8 @@ el("trick-track")?.addEventListener("click", (e) => {
 
   if (val === t.practice.answer) {
     optBtn.classList.add("correct");
+    trickSolvedSet.add(idx);
+    updateTrickXpPill();
     if (window.soundFX) window.soundFX.four();
     if (coachBar) {
       coachBar.classList.remove("oops");

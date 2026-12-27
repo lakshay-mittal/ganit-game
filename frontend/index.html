@@ -343,44 +343,74 @@
           <button id="close-modal-btn" class="icon-btn" type="button" aria-label="Close Tricks">✕</button>
         </div>
 
-        <div id="trick-level-bar" class="trick-level-bar">
-          <div id="trick-level-hint" class="trick-level-hint">Choose your level:</div>
-          <div id="trick-level-pills" class="trick-level-pills" role="tablist" aria-label="Trick difficulty level">
-            <button class="trick-level-pill" type="button" data-level="1">Level 1 • Warm-Up</button>
-            <button class="trick-level-pill" type="button" data-level="2">Level 2 • Pro</button>
-            <button class="trick-level-pill" type="button" data-level="3">Level 3 • Master</button>
-            <button class="trick-level-pill" type="button" data-level="all">All</button>
-            <button id="trick-targeted-pill" class="trick-level-pill targeted hidden" type="button" data-level="targeted">Missed Balls</button>
+        <div id="trick-top-bar" class="trick-top-bar">
+          <button id="trick-rank-btn" class="trick-rank-btn" type="button" title="Switch Training Level">
+            <span id="trick-rank-label">Novice • Level 1</span>
+            <span class="trick-rank-caret">▾</span>
+          </button>
+          <span id="trick-xp-pill" class="trick-xp-pill">0/10 Solved • 0 XP</span>
+        </div>
+
+        <!-- Gamified Level Selector (shown on first guest open or when rank pill is clicked) -->
+        <div id="trick-level-picker" class="trick-level-picker hidden">
+          <div id="trick-picker-sub" class="trick-picker-sub">Choose your training ground — 10 fresh tricks &amp; drills per level:</div>
+          <div class="trick-rank-cards">
+            <button class="trick-rank-card" type="button" data-level="1">
+              <div class="rank-card-top">
+                <span class="rank-badge l1">LEVEL 1</span>
+                <span class="rank-count">10 Drills</span>
+              </div>
+              <div class="rank-title">Novice</div>
+              <div class="rank-desc">Fast ×11, ×25, Squares ending in 5 &amp; quick percentages</div>
+            </button>
+            <button class="trick-rank-card" type="button" data-level="2">
+              <div class="rank-card-top">
+                <span class="rank-badge l2">LEVEL 2</span>
+                <span class="rank-count">10 Drills</span>
+              </div>
+              <div class="rank-title">Pro</div>
+              <div class="rank-desc">Vedic Near-100, 18% GST, ×125 &amp; (a−b)(a+b) shortcuts</div>
+            </button>
+            <button class="trick-rank-card" type="button" data-level="3">
+              <div class="rank-card-top">
+                <span class="rank-badge l3">LEVEL 3</span>
+                <span class="rank-count">10 Drills</span>
+              </div>
+              <div class="rank-title">Master</div>
+              <div class="rank-desc">Cube roots, square roots, Crosswise 2×2 &amp; Train speeds</div>
+            </button>
           </div>
         </div>
 
-        <div class="tour-progress-track">
-          <div id="tour-progress-bar" class="tour-progress-bar"></div>
-        </div>
-
-        <div id="coach-bar" class="coach-bar">
-          <div class="mascot-avatar small" aria-hidden="true">
-            <svg viewBox="0 0 64 64" width="46" height="46">
-              <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>
-              <path d="M14 24 Q32 10 50 24 Z" fill="#4f46e5"/>
-              <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
-              <circle class="eye-left" cx="24" cy="33" r="2.6" fill="#0f172a"/>
-              <circle class="eye-right" cx="40" cy="33" r="2.6" fill="#0f172a"/>
-              <path class="coach-mouth" d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="51" cy="46" r="7" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
-            </svg>
+        <div id="trick-deck-view">
+          <div class="tour-progress-track">
+            <div id="tour-progress-bar" class="tour-progress-bar"></div>
           </div>
-          <div id="coach-speech" class="coach-speech"></div>
-        </div>
 
-        <div id="trick-stage" class="trick-stage">
-          <div id="trick-track" class="trick-track"></div>
-        </div>
+          <div id="coach-bar" class="coach-bar">
+            <div class="mascot-avatar small" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="46" height="46">
+                <circle cx="32" cy="34" r="22" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>
+                <path d="M14 24 Q32 10 50 24 Z" fill="#4f46e5"/>
+                <rect x="28" y="13" width="8" height="4" rx="2" fill="#ffffff"/>
+                <circle class="eye-left" cx="24" cy="33" r="2.6" fill="#0f172a"/>
+                <circle class="eye-right" cx="40" cy="33" r="2.6" fill="#0f172a"/>
+                <path class="coach-mouth" d="M25 41 Q32 47 39 41" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="51" cy="46" r="7" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div id="coach-speech" class="coach-speech"></div>
+          </div>
 
-        <div class="trick-nav">
-          <button id="trick-prev-btn" class="secondary-btn" type="button">← Prev</button>
-          <div id="trick-dots" class="trick-dots"></div>
-          <button id="trick-next-btn" class="primary-btn" type="button">Next →</button>
+          <div id="trick-stage" class="trick-stage">
+            <div id="trick-track" class="trick-track"></div>
+          </div>
+
+          <div class="trick-nav">
+            <button id="trick-prev-btn" class="secondary-btn" type="button">← Prev</button>
+            <div id="trick-dots" class="trick-dots"></div>
+            <button id="trick-next-btn" class="primary-btn" type="button">Next →</button>
+          </div>
         </div>
       </div>
     </div>
