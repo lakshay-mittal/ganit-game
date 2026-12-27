@@ -1918,6 +1918,49 @@ window.addEventListener("load", () => {
   initGoogleGIS();
 });
 
+// Scroll-Triggered Vedic Math × Cricket Showcase
+(function initFusionScroll() {
+  const showcase = el("vedic-cricket-showcase");
+  if (!showcase) return;
+  const targets = showcase.querySelectorAll(".reveal-on-scroll");
+
+  if (typeof IntersectionObserver === "function") {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14 }
+    );
+    targets.forEach((t) => io.observe(t));
+  } else {
+    targets.forEach((t) => t.classList.add("is-visible"));
+  }
+
+  const updatePitchBall = () => {
+    const fill = el("fusion-pitch-fill");
+    const ball = el("fusion-pitch-ball");
+    if (!fill || !ball) return;
+    const rect = showcase.getBoundingClientRect();
+    const vh = window.innerHeight || 800;
+    const raw = (vh - rect.top) / (vh + rect.height * 0.45);
+    const pct = Math.max(0, Math.min(100, Math.round(raw * 100)));
+    fill.style.width = `${pct}%`;
+    ball.style.left = `${pct}%`;
+  };
+
+  window.addEventListener("scroll", updatePitchBall, { passive: true });
+  updatePitchBall();
+
+  el("scroll-play-btn")?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+})();
+
 el("google-signin-btn").addEventListener("click", async () => {
   try {
     await window.gplBackend.signInWithGoogle();
