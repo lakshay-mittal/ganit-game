@@ -4227,17 +4227,18 @@ body.in-game .score-big.bump {
 .coach-speech {
   position: relative;
   flex: 1;
-  background: rgba(96, 165, 250, 0.12);
-  border: 1.5px solid rgba(96, 165, 250, 0.35);
-  border-radius: 14px;
+  background: var(--bg-page);
+  border: 1.5px solid var(--rule);
+  border-radius: 10px;
   padding: 10px 14px;
-  font-size: clamp(0.82rem, 1.15vw, 0.92rem);
-  color: var(--text);
+  font-size: clamp(0.84rem, 1.15vw, 0.94rem);
+  color: var(--text-ink);
   line-height: 1.4;
   font-weight: 600;
   transition:
     background 0.2s,
-    border-color 0.2s;
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .coach-speech::before {
@@ -4248,31 +4249,31 @@ body.in-game .score-big.bump {
   transform: translateY(-50%) rotate(45deg);
   width: 11px;
   height: 11px;
-  background: #132535;
-  border-left: 1.5px solid rgba(96, 165, 250, 0.35);
-  border-bottom: 1.5px solid rgba(96, 165, 250, 0.35);
+  background: var(--bg-page);
+  border-left: 1.5px solid var(--rule);
+  border-bottom: 1.5px solid var(--rule);
 }
 
 .coach-bar.celebrate .coach-speech {
-  background: rgba(47, 107, 255, 0.14);
-  border-color: rgba(47, 107, 255, 0.45);
-  color: #b8ffe0;
+  background: #edf7f1;
+  border-color: var(--pitch);
+  color: #145334;
 }
 
 .coach-bar.celebrate .coach-speech::before {
-  background: #122923;
-  border-color: rgba(47, 107, 255, 0.45);
+  background: #edf7f1;
+  border-color: var(--pitch);
 }
 
 .coach-bar.oops .coach-speech {
-  background: rgba(255, 71, 87, 0.14);
-  border-color: rgba(255, 71, 87, 0.45);
-  color: #ffd0d5;
+  background: #fdf0ef;
+  border-color: var(--ball-red);
+  color: #8c241f;
 }
 
 .coach-bar.oops .coach-speech::before {
-  background: #281720;
-  border-color: rgba(255, 71, 87, 0.45);
+  background: #fdf0ef;
+  border-color: var(--ball-red);
 }
 
 .coach-bar.celebrate .mascot-avatar {
