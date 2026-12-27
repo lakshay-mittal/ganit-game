@@ -1955,8 +1955,12 @@ window.syncLandingScrollTriggers = function (isStartScreen) {
 function initLandingGsapScroll() {
   document.body.classList.toggle("on-landing", !screens.start?.classList.contains("hidden"));
 
-  el("hero-play-btn")?.addEventListener("click", () => startMatch("t5"));
-  el("landing-final-play-btn")?.addEventListener("click", () => startMatch("t5"));
+  document.querySelectorAll("[data-landing-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.landingMode;
+      if (mode) startMatch(mode);
+    });
+  });
 
   let done = false;
   document.querySelectorAll(".board .opts button").forEach((b) => {

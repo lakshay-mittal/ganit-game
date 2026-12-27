@@ -3758,6 +3758,17 @@ body.on-landing p.lead {
   color: var(--chalk);
 }
 
+body.on-landing .hero-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+body.on-landing .end-cta-group {
+  justify-content: center;
+}
+
 body.on-landing .btn {
   display: inline-block;
   background: var(--six);
@@ -3773,9 +3784,31 @@ body.on-landing .btn {
   text-decoration: none;
 }
 
+body.on-landing .btn.btn-secondary {
+  background: var(--night);
+  color: var(--chalk);
+  border: 2px solid rgba(243, 250, 245, 0.42);
+  padding: 13px 22px;
+  box-shadow: 0 5px 0 rgba(3, 20, 13, 0.9);
+}
+
+body.on-landing .end .btn.btn-secondary {
+  background: var(--field);
+  border-color: rgba(243, 250, 245, 0.35);
+  box-shadow: 0 5px 0 #073822;
+}
+
+body.on-landing .btn.btn-secondary:hover {
+  border-color: var(--six);
+}
+
 body.on-landing .btn:active {
   transform: translateY(4px);
   box-shadow: 0 1px 0 #a57c00;
+}
+
+body.on-landing .btn.btn-secondary:active {
+  box-shadow: 0 1px 0 rgba(3, 20, 13, 0.9);
 }
 
 body.on-landing .board {

@@ -91,7 +91,11 @@
         <div>
           <h1>Ganit Premier League</h1>
           <p class="lead">Solve with Vedic sutras. Score in boundaries. Chase the target before your stumps fly.</p>
-          <button id="hero-play-btn" class="btn" type="button">Play T5 chase</button>
+          <div class="hero-cta-group">
+            <button id="hero-play-btn" class="btn" data-landing-mode="t5" type="button">Play T5 chase</button>
+            <button class="btn btn-secondary" data-landing-mode="superover" type="button">Play Super Over</button>
+            <button class="btn btn-secondary" data-landing-mode="endless" type="button">Net Practice</button>
+          </div>
         </div>
         <div class="board" id="hero-demo-board">
           <div class="row"><span>Try a ball</span><span id="score" class="score-pill">0 runs</span></div>
@@ -171,7 +175,11 @@
 
       <section class="end">
         <h2>Your innings starts now</h2>
-        <button id="landing-final-play-btn" class="btn" type="button">Play now</button>
+        <div class="hero-cta-group end-cta-group">
+          <button id="landing-final-play-btn" class="btn" data-landing-mode="t5" type="button">Play T5 chase</button>
+          <button class="btn btn-secondary" data-landing-mode="superover" type="button">Play Super Over</button>
+          <button class="btn btn-secondary" data-landing-mode="endless" type="button">Net Practice</button>
+        </div>
       </section>
     </div>
 
