@@ -1961,19 +1961,41 @@ function initLandingGsapScroll() {
   let done = false;
   document.querySelectorAll(".board .opts button").forEach((b) => {
     b.addEventListener("click", () => {
+      const board = el("hero-demo-board");
+      const badge = el("hero-board-badge");
       const msg = el("msg");
-      const ok = b.textContent === "9118";
+      const ok = b.textContent.trim() === "9118";
+
+      document.querySelectorAll(".board .opts button").forEach((btn) => {
+        btn.classList.remove("opt-correct", "opt-wrong");
+      });
+
       if (ok) {
-        b.style.background = "var(--six)";
+        b.classList.add("opt-correct");
+        board?.classList.remove("is-wrong");
+        board?.classList.add("is-correct");
+        if (badge) {
+          badge.textContent = "FOUR! +4 RUNS";
+          badge.className = "hero-board-badge win";
+        }
         if (!done) {
           done = true;
           if (el("score")) el("score").textContent = "4 runs";
         }
+      } else {
+        b.classList.add("opt-wrong");
+        board?.classList.remove("is-correct");
+        board?.classList.add("is-wrong");
+        if (badge) {
+          badge.textContent = "BOWLED! TRY AGAIN";
+          badge.className = "hero-board-badge loss";
+        }
       }
+
       if (msg) {
         msg.textContent = ok
           ? "Four! Scroll down to see the shortcut."
-          : "Missed. Check how far each number is from 100.";
+          : "Missed. Check how far 94 and 97 are from 100.";
       }
       if (
         window.gsap &&
@@ -1981,8 +2003,8 @@ function initLandingGsapScroll() {
       ) {
         window.gsap.fromTo(
           ".board",
-          ok ? { scale: 1.05 } : { x: -12 },
-          { scale: 1, x: 0, duration: 0.6, ease: "elastic.out(1,.4)" }
+          ok ? { scale: 1.04 } : { x: -10 },
+          { scale: 1, x: 0, duration: 0.45, ease: "elastic.out(1,.45)" }
         );
       }
     });
@@ -1993,32 +2015,58 @@ function initLandingGsapScroll() {
     window.gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
       document.body.classList.add("js");
       const steps = Array.from(document.querySelectorAll(".story .step"));
-      const ballTween = window.gsap.to("#ball", {
-        x: () => {
-          const pitch = document.querySelector(".story .pitch");
-          return pitch ? pitch.clientWidth - 90 : 200;
-        },
-        rotation: 1080,
-        ease: "none",
+      const arcFill = el("story-arc-fill");
+      const ballEl = el("ball");
+      const stageEl = document.querySelector(".pitch-stage");
+      const eqEl = el("story-live-eq");
+      const eqLabels = ["94 × 97", "94 − 3 = 91", "6 × 3 = 18", "9118 • FOUR!"];
+
+      if (arcFill && arcFill.getTotalLength) {
+        const len = arcFill.getTotalLength();
+        arcFill.style.strokeDasharray = `${len}`;
+        arcFill.style.strokeDashoffset = `${len}`;
+      }
+
+      window.gsap.set(steps, { opacity: 0.22, y: 14 });
+      const tl = window.gsap.timeline({
         scrollTrigger: {
           trigger: ".story",
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.8,
+          scrub: 0.5,
           invalidateOnRefresh: true,
-          onUpdate: (s) => steps.forEach((e, i) => e.classList.toggle("on", s.progress >= i * 0.3)),
+          onUpdate: (self) => {
+            const p = self.progress;
+            if (arcFill && arcFill.getTotalLength) {
+              const len = arcFill.getTotalLength();
+              arcFill.style.strokeDashoffset = `${len * (1 - p)}`;
+              if (ballEl && stageEl) {
+                const pt = arcFill.getPointAtLength(p * len);
+                const xPx = (pt.x / 800) * stageEl.clientWidth - 15;
+                const yPx = (pt.y / 120) * stageEl.clientHeight - 15;
+                ballEl.style.transform = `translate3d(${xPx}px, ${yPx}px, 0) rotate(${Math.round(p * 1080)}deg)`;
+              }
+            }
+            const stageIdx = p > 0.78 ? 3 : p > 0.5 ? 2 : p > 0.2 ? 1 : 0;
+            if (eqEl) eqEl.textContent = eqLabels[stageIdx];
+            steps.forEach((s, i) => s.classList.toggle("on", stageIdx >= i));
+          },
         },
       });
-      if (steps[0]) steps[0].classList.add("on");
-      const cardsTween = window.gsap.from(".modes .card", {
-        y: 60,
-        opacity: 0,
-        stagger: 0.12,
-        duration: 0.7,
-        ease: "power3.out",
-        scrollTrigger: { trigger: ".modes .cards", start: "top 80%" },
+
+      steps.forEach((stepEl, i) => {
+        tl.to(stepEl, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, i * 0.28);
       });
-      if (ballTween.scrollTrigger) landingTriggers.push(ballTween.scrollTrigger);
+
+      const cardsTween = window.gsap.from(".modes .card", {
+        y: 40,
+        opacity: 0,
+        stagger: 0.1,
+        duration: 0.55,
+        ease: "power3.out",
+        scrollTrigger: { trigger: ".modes .cards", start: "top 82%" },
+      });
+      if (tl.scrollTrigger) landingTriggers.push(tl.scrollTrigger);
       if (cardsTween.scrollTrigger) landingTriggers.push(cardsTween.scrollTrigger);
       return () => document.body.classList.remove("js");
     });

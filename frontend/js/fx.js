@@ -321,7 +321,7 @@
     ctx.lineJoin = "round";
 
     // Crease line under batsman
-    ctx.strokeStyle = "rgba(243, 246, 251, 0.25)";
+    ctx.strokeStyle = "rgba(23, 33, 27, 0.25)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-36, 0);
@@ -874,9 +874,9 @@
     ctx.rotate(m.angle + tilt);
     ctx.scale(m.scale, m.scale);
 
-    // Subtle geometric cricket bat (line art on dark obsidian)
-    ctx.strokeStyle = "rgba(243, 246, 251, 0.16)";
-    ctx.fillStyle = "rgba(16, 229, 135, 0.05)";
+    // Subtle geometric cricket bat (line art on light outfield)
+    ctx.strokeStyle = "rgba(23, 33, 27, 0.16)";
+    ctx.fillStyle = "rgba(31, 107, 69, 0.08)";
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     // Handle
@@ -894,11 +894,11 @@
     ctx.lineTo(0, 30);
     ctx.stroke();
 
-    // Fused stitched cricket ball orbiting gently beside the sweet spot (Mint/Blue hue)
+    // Fused stitched cricket ball orbiting gently beside the sweet spot (Ball Red hue)
     const bx = 26 + Math.cos(t * 0.008 + m.phase) * 5;
     const by = 4 + Math.sin(t * 0.008 + m.phase) * 5;
-    ctx.strokeStyle = "rgba(0, 180, 255, 0.34)";
-    ctx.fillStyle = "rgba(0, 180, 255, 0.1)";
+    ctx.strokeStyle = "rgba(168, 50, 45, 0.36)";
+    ctx.fillStyle = "rgba(168, 50, 45, 0.1)";
     ctx.beginPath();
     ctx.arc(bx, by, 14, 0, Math.PI * 2);
     ctx.fill();
@@ -912,8 +912,8 @@
     ctx.setLineDash([]);
 
     // Math symbol inside/beside the ball
-    ctx.fillStyle = "rgba(16, 229, 135, 0.5)";
-    ctx.font = '800 14px "JetBrains Mono", monospace';
+    ctx.fillStyle = "rgba(31, 107, 69, 0.55)";
+    ctx.font = '700 14px "Barlow Condensed", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(m.sym, bx, by);
@@ -1027,7 +1027,7 @@
       // 1. Slow dotted trajectory arcs with gliding cricket ball
       arcs.forEach((a) => {
         ctx.save();
-        ctx.strokeStyle = "rgba(0, 180, 255, 0.18)";
+        ctx.strokeStyle = "rgba(31, 107, 69, 0.18)";
         ctx.lineWidth = 1.8;
         ctx.setLineDash([6, 8]);
         ctx.beginPath();
@@ -1039,8 +1039,8 @@
         a.p = (a.p + a.sp) % 1;
         const pt = quadPoint(a.p, a.x0, a.y0, a.cx, a.cy, a.x1, a.y1);
         ctx.save();
-        ctx.fillStyle = "rgba(16, 229, 135, 0.42)";
-        ctx.strokeStyle = "rgba(16, 229, 135, 0.7)";
+        ctx.fillStyle = "rgba(168, 50, 45, 0.45)";
+        ctx.strokeStyle = "rgba(168, 50, 45, 0.72)";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
@@ -1069,9 +1069,9 @@
         ctx.translate(g.x, g.y);
         ctx.rotate(g.rot);
         ctx.fillStyle = g.accent
-          ? `rgba(16, 229, 135, ${g.alpha * 1.1})`
-          : `rgba(243, 246, 251, ${g.alpha * 0.85})`;
-        ctx.font = `700 ${Math.round(g.size)}px "JetBrains Mono", monospace`;
+          ? `rgba(31, 107, 69, ${g.alpha * 1.15})`
+          : `rgba(23, 33, 27, ${g.alpha * 0.75})`;
+        ctx.font = `700 ${Math.round(g.size)}px "Barlow Condensed", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(g.char, 0, 0);
