@@ -2305,22 +2305,27 @@ document.querySelectorAll(".lb-tab").forEach((tab) => {
   });
 });
 
-// --- First-Time Platform Spotlight Tour ---
+// --- First-Time Platform Spotlight Tour (6 Guided Steps with Sutra) ---
 const PLATFORM_TOUR_STEPS = [
+  {
+    selector: "#hero-demo-board",
+    title: "Try a Live Delivery",
+    desc: "Test a Vedic shortcut right here—pick the answer to hit a boundary and see how fast Ganit works.",
+  },
+  {
+    selector: ".pitch-stage",
+    title: "See the Sutra in Action",
+    desc: "Scroll through the 3D stadium pitch to watch how Vedic math breaks a tricky multiplication into 3 quick steps.",
+  },
   {
     selector: ".mode-grid",
     title: "Pick Your Match Format",
-    desc: "This is where you play! Choose Super Over (6 balls), T5 Chase (30 balls), or Endless Net Practice to step up to the crease.",
-  },
-  {
-    selector: "#music-toggle",
-    title: "Control Background Music",
-    desc: "Tap here anytime to mute or unmute the 124 BPM math-cricket techno track.",
+    desc: "Choose Super Over (6 balls), T5 Chase (30 balls), or Endless Net Practice to step up to the crease.",
   },
   {
     selector: "#how-to-btn",
     title: "Learn Mental Math Tricks",
-    desc: "Open Coach Ganit's Guided Tour before a match to practice Vedic shortcuts and speed tricks.",
+    desc: "Open Tricks anytime to practice Vedic shortcuts tailored to your skill level.",
   },
   {
     selector: "#leaderboard-btn",
@@ -2330,7 +2335,7 @@ const PLATFORM_TOUR_STEPS = [
   {
     selector: "#auth-btn",
     title: "Save Progress or Play as Guest",
-    desc: "Sign in with Google or Email to save innings to your profile—or jump straight in as Guest.",
+    desc: "Sign in with Google or Email to sync your innings and profile—or tap Sutra anytime for quick help.",
   },
 ];
 
@@ -2346,7 +2351,12 @@ function positionPlatformTour() {
   const tooltip = el("tour-tooltip");
   if (!target || !spotlight || !tooltip) return;
 
-  const rect = target.getBoundingClientRect();
+  let rect = target.getBoundingClientRect();
+  if (rect.top < 64 || rect.bottom > window.innerHeight - 36) {
+    target.scrollIntoView({ behavior: "auto", block: "center" });
+    rect = target.getBoundingClientRect();
+  }
+
   const pad = 6;
   const sx = Math.max(4, rect.left - pad);
   const sy = Math.max(4, rect.top - pad);
@@ -2367,13 +2377,23 @@ function positionPlatformTour() {
     Math.max(12, rect.left + rect.width / 2 - tipW / 2)
   );
   const spaceBelow = window.innerHeight - rect.bottom;
-  const top =
+  const rawTop =
     spaceBelow >= tipH + 20
       ? rect.bottom + 14
-      : Math.max(12, rect.top - tipH - 14);
+      : rect.top - tipH - 14;
+  const top = Math.min(window.innerHeight - tipH - 12, Math.max(12, rawTop));
 
   tooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
 }
+
+window.startPlatformTour = function () {
+  if (screens.start.classList.contains("hidden")) {
+    showScreen("start");
+  }
+  platformTourIdx = 0;
+  el("platform-tour")?.classList.remove("hidden");
+  requestAnimationFrame(positionPlatformTour);
+};
 
 function finishPlatformTour() {
   el("platform-tour")?.classList.add("hidden");

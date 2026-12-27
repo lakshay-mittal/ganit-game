@@ -1,5 +1,58 @@
 // Serverless AI Tricks & Targeted Remediation Endpoint (Gemini-backed with instant client fallback)
 const VALID_MODES = new Set(["level", "remediate"]);
+const RATE_WINDOW_MS = 60000;
+const RATE_MAX_REQ = 15;
+const rateBuckets = new Map();
+
+function getClientIp(req) {
+  const h = req.headers || {};
+  const raw = h["x-vercel-forwarded-for"] || h["x-real-ip"] || h["x-forwarded-for"] || "";
+  return (Array.isArray(raw) ? raw[0] : raw).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
+}
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  if (rateBuckets.size > 500) {
+    for (const [k, v] of rateBuckets) {
+      if (now - v.start > RATE_WINDOW_MS) rateBuckets.delete(k);
+    }
+  }
+  const entry = rateBuckets.get(ip);
+  if (!entry || now - entry.start > RATE_WINDOW_MS) {
+    rateBuckets.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > RATE_MAX_REQ;
+}
+
+function isAllowedOrigin(req) {
+  const h = req.headers || {};
+  const origin = h.origin;
+  if (!origin) return true;
+  try {
+    const originHost = new URL(origin).host;
+    const reqHost = h.host;
+    if (reqHost && originHost === reqHost) return true;
+    return originHost === "ganit-game.vercel.app" || originHost.startsWith("localhost:") || originHost.startsWith("127.0.0.1:");
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeMissedItem(m) {
+  if (!m || typeof m !== "object") return null;
+  const ans = Number(m.answer);
+  if (!Number.isInteger(ans)) return null;
+  const category = String(m.category || "")
+    .replace(/[^A-Za-z0-9 ×÷+\-=%√∛•]/g, "")
+    .slice(0, 24);
+  const prompt = String(m.prompt || "")
+    .replace(/[^A-Za-z0-9 ×÷+\-=%√∛₹.,?()]/g, "")
+    .slice(0, 48);
+  if (!prompt) return null;
+  return { category, prompt, answer: ans };
+}
 
 function sanitizeTrick(t) {
   if (!t || typeof t.title !== "string" || !Array.isArray(t.steps) || !t.practice) return null;
@@ -32,6 +85,12 @@ module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!isAllowedOrigin(req)) {
+    return res.status(403).json({ error: "Forbidden origin" });
+  }
+  if (isRateLimited(getClientIp(req))) {
+    return res.status(429).json({ error: "Too many requests" });
+  }
 
   const body = req.body || {};
   const mode = String(body.mode || "level");
@@ -40,7 +99,9 @@ module.exports = async function handler(req, res) {
   }
 
   const level = [1, 2, 3].includes(Number(body.level)) ? Number(body.level) : 1;
-  const missed = Array.isArray(body.missed) ? body.missed.slice(0, 4) : [];
+  const missed = Array.isArray(body.missed)
+    ? body.missed.slice(0, 4).map(sanitizeMissedItem).filter(Boolean)
+    : [];
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {

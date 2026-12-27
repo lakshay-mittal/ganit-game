@@ -1,19 +1,46 @@
 // Vercel Serverless Function: IP-hashed guest tour persistence via Supabase
 const crypto = require("crypto");
 
-function getIpHash(req) {
+const POST_WINDOW_MS = 60000;
+const POST_MAX_REQ = 6;
+const postBuckets = new Map();
+
+function getClientIp(req) {
+  const h = req.headers || {};
   const raw =
-    req.headers["x-vercel-forwarded-for"] ||
-    req.headers["x-real-ip"] ||
-    req.headers["x-forwarded-for"] ||
+    h["x-vercel-forwarded-for"] ||
+    h["x-real-ip"] ||
+    h["x-forwarded-for"] ||
     "";
-  const ip = (Array.isArray(raw) ? raw[0] : raw).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
-  return crypto.createHash("sha256").update(`gpl-tour:${ip}`).digest("hex");
+  return (Array.isArray(raw) ? raw[0] : raw).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
+}
+
+function getIpHash(req) {
+  return crypto.createHash("sha256").update(`gpl-tour:${getClientIp(req)}`).digest("hex");
+}
+
+function isPostRateLimited(ip) {
+  const now = Date.now();
+  if (postBuckets.size > 500) {
+    for (const [k, v] of postBuckets) {
+      if (now - v.start > POST_WINDOW_MS) postBuckets.delete(k);
+    }
+  }
+  const entry = postBuckets.get(ip);
+  if (!entry || now - entry.start > POST_WINDOW_MS) {
+    postBuckets.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > POST_MAX_REQ;
 }
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+  if (req.method === "POST" && isPostRateLimited(getClientIp(req))) {
+    return res.status(429).json({ error: "Too many requests" });
   }
 
   const url = process.env.SUPABASE_URL;

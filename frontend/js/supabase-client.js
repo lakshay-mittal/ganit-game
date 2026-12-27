@@ -142,33 +142,9 @@
     }
   }
 
-  async function migrateGuestScores(user) {
-    if (!client || !user) return;
-    const localBest = readLocalBest();
-    const entries = Object.entries(localBest).filter(([, v]) => typeof v === "number" && v > 0);
-    if (!entries.length) return;
-
-    const { data: existing } = await client
-      .from("user_best_scores")
-      .select("mode_key, best_runs")
-      .eq("user_id", user.id);
-
-    const existingMap = {};
-    (existing || []).forEach((row) => {
-      existingMap[row.mode_key] = row.best_runs;
-    });
-
-    for (const [modeKey, runs] of entries) {
-      if (!existingMap[modeKey] || runs > existingMap[modeKey]) {
-        await client.from("user_best_scores").upsert({
-          user_id: user.id,
-          mode_key: modeKey,
-          best_runs: runs,
-          best_sr: 0,
-          updated_at: new Date().toISOString(),
-        });
-      }
-    }
+  async function migrateGuestScores() {
+    // Keep guest localStorage scores local-only so DevTools edits cannot be promoted to the cloud leaderboard.
+    return;
   }
 
   function readCachedAuthUser() {
@@ -428,37 +404,8 @@
           p_accuracy: match.accuracy,
           p_won: match.won,
         });
-        if (!rpc.error) return;
-
-        // Fallback if atomic RPC is not deployed yet
-        await client.from("matches").insert({
-          user_id: currentUser.id,
-          mode_key: match.modeKey,
-          runs: match.runs,
-          wickets: match.wickets,
-          balls_faced: match.ballsFaced,
-          correct_count: match.correctCount,
-          boundaries: match.boundaries,
-          strike_rate: match.strikeRate,
-          accuracy: match.accuracy,
-          won: match.won,
-        });
-
-        const { data: existing } = await client
-          .from("user_best_scores")
-          .select("best_runs, best_sr")
-          .eq("user_id", currentUser.id)
-          .eq("mode_key", match.modeKey)
-          .maybeSingle();
-
-        if (!existing || match.runs > existing.best_runs) {
-          await client.from("user_best_scores").upsert({
-            user_id: currentUser.id,
-            mode_key: match.modeKey,
-            best_runs: match.runs,
-            best_sr: match.strikeRate,
-            updated_at: new Date().toISOString(),
-          });
+        if (rpc.error) {
+          throw new Error(rpc.error.message || "Match persistence failed");
         }
       };
 

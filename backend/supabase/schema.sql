@@ -94,8 +94,9 @@ grant usage on schema public to anon, authenticated;
 revoke select on public.profiles from anon;
 grant select on public.user_best_scores to anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
-grant insert, update on public.user_best_scores to authenticated;
-grant select, insert on public.matches to authenticated;
+revoke insert, update on public.user_best_scores from authenticated;
+revoke insert on public.matches from authenticated;
+grant select on public.matches to authenticated;
 
 do $$
 begin
@@ -106,15 +107,40 @@ begin
       and (avatar_url is null or char_length(avatar_url) <= 65536)
     );
   end if;
+  if not exists (select 1 from pg_constraint where conname = 'chk_profiles_formats') then
+    alter table public.profiles add constraint chk_profiles_formats check (
+      (avatar_url is null or avatar_url ~ '^https://' or avatar_url ~ '^data:image/(png|jpeg|webp);base64,')
+      and (phone is null or phone ~ '^\+[0-9]{6,20}$')
+    ) not valid;
+  end if;
   if not exists (select 1 from pg_constraint where conname = 'chk_best_scores_bounds') then
     alter table public.user_best_scores add constraint chk_best_scores_bounds check (
       best_runs >= 0
       and best_sr >= 0 and best_sr <= 600
       and (mode_key <> 'superover' or best_runs <= 27)
       and (mode_key <> 't5' or best_runs <= 100)
+      and (mode_key <> 'endless' or best_runs <= 600)
     ) not valid;
   end if;
 end $$;
+
+create or replace function public.protect_profile_email()
+returns trigger
+language plpgsql
+as $$
+begin
+  if current_setting('role', true) <> 'service_role' then
+    new.email := old.email;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_profile_email on public.profiles;
+create trigger trg_protect_profile_email
+  before update on public.profiles
+  for each row
+  execute function public.protect_profile_email();
 
 -- 6. Fast single-round-trip leaderboard RPC
 alter table public.profiles
@@ -218,22 +244,35 @@ create or replace function public.record_match_and_best(
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = public
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_last_played timestamptz;
 begin
   if v_uid is null then
     raise exception 'Not authenticated';
   end if;
 
+  -- Basic anti-bot cooldown: prevent rapid-fire fabricated match submissions (< 4s apart)
+  select max(played_at) into v_last_played
+  from public.matches
+  where user_id = v_uid;
+
+  if v_last_played is not null and now() - v_last_played < interval '4 seconds' then
+    raise exception 'Submission cooldown active';
+  end if;
+
   if p_runs < 0 or p_balls_faced < 0 or p_wickets < 0 or p_wickets > 3
+     or p_correct_count < 0 or p_correct_count > p_balls_faced
+     or p_boundaries < 0 or p_boundaries > p_correct_count
      or p_strike_rate < 0 or p_strike_rate > 600
      or p_accuracy < 0 or p_accuracy > 100
      or p_runs > (p_balls_faced * 6)
      or (p_mode_key = 'superover' and (p_balls_faced > 6 or p_runs > 27))
-     or (p_mode_key = 't5' and (p_balls_faced > 30 or p_runs > 100)) then
+     or (p_mode_key = 't5' and (p_balls_faced > 30 or p_runs > 100))
+     or (p_mode_key = 'endless' and p_runs > 600) then
     raise exception 'Invalid match metrics';
   end if;
 

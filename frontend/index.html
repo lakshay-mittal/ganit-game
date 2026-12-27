@@ -416,6 +416,7 @@
           <div id="coach-bar" class="coach-bar">
             <div id="sutra-tricks-avatar" class="mascot-avatar small sutra-slot" aria-hidden="true"></div>
             <div id="coach-speech" class="coach-speech"></div>
+            <button id="tricks-restore-sutra-btn" class="link-btn sutra-restore-pill hidden" type="button">Show Sutra</button>
           </div>
 
           <div id="trick-stage" class="trick-stage">
@@ -504,6 +505,11 @@
               </div>
             </div>
 
+            <label class="profile-toggle-row" for="profile-sutra-toggle">
+              <span>Show Sutra Helper (floating mascot)</span>
+              <input id="profile-sutra-toggle" type="checkbox" checked />
+            </label>
+
             <div id="profile-save-status" class="profile-save-status hidden" role="status"></div>
             <button id="save-profile-btn" type="submit" class="primary-btn auth-submit">Save Profile</button>
           </form>
@@ -531,7 +537,10 @@
       <div id="tour-spotlight" class="tour-spotlight" aria-hidden="true"></div>
       <div id="tour-tooltip" class="tour-tooltip">
         <div class="tour-top-row">
-          <span id="tour-step-badge" class="tour-step-badge">STEP 1 OF 5</span>
+          <span class="tour-sutra-row">
+            <span id="sutra-tour-avatar" class="sutra-inline-icon" aria-hidden="true"></span>
+            <span id="tour-step-badge" class="tour-step-badge">STEP 1 OF 6</span>
+          </span>
           <button id="tour-skip-btn" class="link-btn muted-link" type="button">Skip Tour</button>
         </div>
         <h4 id="tour-title" class="tour-title"></h4>

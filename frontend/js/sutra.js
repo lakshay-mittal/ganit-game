@@ -209,6 +209,7 @@
     renderInto(document.getElementById("sutra-home-icon"), "waving");
     renderInto(document.getElementById("sutra-result-avatar"), "pointing");
     renderInto(document.getElementById("sutra-tricks-avatar"), "thinking");
+    renderInto(document.getElementById("sutra-tour-avatar"), "pointing");
 
     const root = document.getElementById("sutra-helper");
     const avatarBox = document.getElementById("sutra-helper-avatar");
@@ -235,6 +236,9 @@
       const hidden = safeGet(STORAGE_HIDE_KEY) === "1";
       root.classList.toggle("hidden", hidden);
       document.getElementById("sutra-restore-item")?.classList.toggle("hidden", !hidden);
+      document.getElementById("tricks-restore-sutra-btn")?.classList.toggle("hidden", !hidden);
+      const profileToggle = document.getElementById("profile-sutra-toggle");
+      if (profileToggle) profileToggle.checked = !hidden;
     }
 
     function showTip(text, force) {
@@ -315,8 +319,14 @@
           document.getElementById("brand-home-btn")?.click();
           setTimeout(() => document.getElementById("landing-modes-section")?.scrollIntoView({ behavior: "smooth" }), 80);
         }
-      } else if (action === "tricks" || action === "howto") {
+      } else if (action === "tricks") {
         document.getElementById("how-to-btn")?.click();
+      } else if (action === "howto") {
+        if (typeof window.startPlatformTour === "function") {
+          window.startPlatformTour();
+        } else {
+          document.getElementById("how-to-btn")?.click();
+        }
       } else if (action === "leaderboard") {
         document.getElementById("leaderboard-btn")?.click();
       } else if (action === "profile") {
@@ -338,6 +348,18 @@
       safeSet(STORAGE_HIDE_KEY, "0");
       applyHiddenState();
       setPose("waving");
+    });
+
+    document.getElementById("tricks-restore-sutra-btn")?.addEventListener("click", () => {
+      safeSet(STORAGE_HIDE_KEY, "0");
+      applyHiddenState();
+      setPose("waving");
+    });
+
+    document.getElementById("profile-sutra-toggle")?.addEventListener("change", (e) => {
+      safeSet(STORAGE_HIDE_KEY, e.target.checked ? "0" : "1");
+      applyHiddenState();
+      if (e.target.checked) setPose("waving");
     });
 
     setPose("waving");
