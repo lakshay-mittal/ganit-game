@@ -2014,22 +2014,15 @@ function initLandingGsapScroll() {
     });
   });
 
+  const landing3D = window.initLanding3D ? window.initLanding3D() : null;
+
   if (window.gsap && window.ScrollTrigger) {
     window.gsap.registerPlugin(window.ScrollTrigger);
     window.gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
       document.body.classList.add("js");
       const steps = Array.from(document.querySelectorAll(".story .step"));
-      const arcFill = el("story-arc-fill");
-      const ballEl = el("ball");
-      const stageEl = document.querySelector(".pitch-stage");
       const eqEl = el("story-live-eq");
       const eqLabels = ["94 × 97", "94 − 3 = 91", "6 × 3 = 18", "9118 • FOUR!"];
-
-      if (arcFill && arcFill.getTotalLength) {
-        const len = arcFill.getTotalLength();
-        arcFill.style.strokeDasharray = `${len}`;
-        arcFill.style.strokeDashoffset = `${len}`;
-      }
 
       window.gsap.set(steps, { opacity: 0.22, y: 14 });
       const tl = window.gsap.timeline({
@@ -2037,20 +2030,11 @@ function initLandingGsapScroll() {
           trigger: ".story",
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.5,
+          scrub: 0.35,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const p = self.progress;
-            if (arcFill && arcFill.getTotalLength) {
-              const len = arcFill.getTotalLength();
-              arcFill.style.strokeDashoffset = `${len * (1 - p)}`;
-              if (ballEl && stageEl) {
-                const pt = arcFill.getPointAtLength(p * len);
-                const xPx = (pt.x / 800) * stageEl.clientWidth - 15;
-                const yPx = (pt.y / 120) * stageEl.clientHeight - 15;
-                ballEl.style.transform = `translate3d(${xPx}px, ${yPx}px, 0) rotate(${Math.round(p * 1080)}deg)`;
-              }
-            }
+            if (landing3D) landing3D.renderProgress(p);
             const stageIdx = p > 0.78 ? 3 : p > 0.5 ? 2 : p > 0.2 ? 1 : 0;
             if (eqEl) eqEl.textContent = eqLabels[stageIdx];
             steps.forEach((s, i) => s.classList.toggle("on", stageIdx >= i));

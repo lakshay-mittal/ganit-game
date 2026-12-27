@@ -117,21 +117,8 @@
             <span id="story-live-eq" class="story-live-eq num">94 × 97</span>
           </div>
           <div class="pitch-stage">
-            <svg viewBox="0 0 800 120" class="pitch-svg" preserveAspectRatio="none" aria-hidden="true">
-              <rect x="0" y="10" width="800" height="100" rx="10" fill="#d9b779" />
-              <line x1="64" y1="16" x2="64" y2="104" stroke="#f3faf5" stroke-width="3" opacity="0.85" />
-              <line x1="726" y1="16" x2="726" y2="104" stroke="#f3faf5" stroke-width="3" opacity="0.85" />
-              <path d="M 48 68 Q 380 18 738 60" fill="none" stroke="rgba(6,40,27,0.18)" stroke-width="4" stroke-dasharray="8 8" />
-              <path id="story-arc-fill" d="M 48 68 Q 380 18 738 60" fill="none" stroke="#ffc928" stroke-width="4" stroke-linecap="round" />
-              <g transform="translate(744, 34)">
-                <rect x="0" y="0" width="5" height="52" rx="2" fill="#06281b" />
-                <rect x="10" y="0" width="5" height="52" rx="2" fill="#06281b" />
-                <rect x="20" y="0" width="5" height="52" rx="2" fill="#06281b" />
-                <rect x="-1" y="-4" width="12" height="4" rx="1" fill="#ffc928" />
-                <rect x="13" y="-4" width="12" height="4" rx="1" fill="#ffc928" />
-              </g>
-            </svg>
-            <div id="ball" class="cricket-ball" aria-hidden="true"></div>
+            <canvas id="story-3d-canvas" class="story-3d-canvas" aria-label="3D cricket batsman hitting a cover drive to the boundary"></canvas>
+            <div id="story-3d-hud" class="story-3d-hud">DELIVERY • 148 KM/H</div>
           </div>
           <div class="steps">
             <div class="step"><b>1</b>Distance from 100: 94 is 6 short, 97 is 3 short.</div>
@@ -587,6 +574,7 @@
   <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.18/bundle/libphonenumber-js.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="/backend/config/config.js"></script>
   <script src="/js/supabase-client.js?v=34"></script>
@@ -594,6 +582,7 @@
   <script src="/js/fx.js?v=35"></script>
   <script src="/js/questions.js?v=36"></script>
   <script src="/js/ai-questions.js?v=21"></script>
+  <script src="/js/landing3d.js?v=1"></script>
   <script src="/js/game.js?v=38"></script>
 </body>
 </html>
