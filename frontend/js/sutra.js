@@ -310,6 +310,9 @@
       if (!btn) return;
       const action = btn.dataset.sutraAction;
       setMenuOpen(false);
+      if (action !== "hide" && typeof window.gplCloseOverlays === "function") {
+        window.gplCloseOverlays();
+      }
 
       if (action === "play") {
         const modes = document.getElementById("landing-modes-section");

@@ -1468,6 +1468,7 @@ function openTricksModal(e, options = {}) {
   if (!screens.game.classList.contains("hidden") && state.phase === "question") return;
   const modal = el("tricks-modal");
   if (!modal) return;
+  if (typeof window.gplCloseOverlays === "function") window.gplCloseOverlays("tricks-modal");
 
   if (options && Array.isArray(options.missedBalls) && options.missedBalls.length) {
     applyTrickLevel("targeted", { missedBalls: options.missedBalls });
@@ -2319,6 +2320,7 @@ async function loadLeaderboard(modeKey) {
 
 el("leaderboard-btn").addEventListener("click", (e) => {
   const modal = el("leaderboard-modal");
+  if (typeof window.gplCloseOverlays === "function") window.gplCloseOverlays("leaderboard-modal");
   popModalFromOrigin(modal, e.currentTarget);
   modal.classList.remove("hidden");
   const activeTab = document.querySelector(".lb-tab.active");
@@ -2434,7 +2436,22 @@ function setTourScrollLock(locked) {
   }
 }
 
+function closeAllOverlays(exceptId) {
+  ["tricks-modal", "leaderboard-modal", "auth-modal", "profile-modal", "exit-modal", "user-menu"].forEach((id) => {
+    if (id !== exceptId) el(id)?.classList.add("hidden");
+  });
+  if (exceptId !== "platform-tour") {
+    const tour = el("platform-tour");
+    if (tour && !tour.classList.contains("hidden")) {
+      tour.classList.add("hidden");
+      setTourScrollLock(false);
+    }
+  }
+}
+window.gplCloseOverlays = closeAllOverlays;
+
 window.startPlatformTour = function () {
+  closeAllOverlays("platform-tour");
   if (screens.start.classList.contains("hidden")) {
     showScreen("start");
   }
@@ -2460,6 +2477,7 @@ async function maybeStartPlatformTour(identity) {
     : false;
   if (done || screens.start.classList.contains("hidden")) return;
 
+  closeAllOverlays("platform-tour");
   platformTourIdx = 0;
   el("platform-tour")?.classList.remove("hidden");
   setTourScrollLock(true);
