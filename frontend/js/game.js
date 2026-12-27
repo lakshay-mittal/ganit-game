@@ -307,20 +307,31 @@ function updateHUD() {
   const overs = `${Math.floor(state.ballsFaced / 6)}.${state.ballsFaced % 6}`;
   el("overs-display").textContent = `(${overs} ov)`;
 
+  const chaseWrap = el("chase-progress-wrap");
   if (mode.target !== null) {
     el("target-box").classList.remove("hidden");
     el("target-display").textContent = mode.target;
     const needRuns = Math.max(0, mode.target - state.runs);
     const ballsLeft = Math.max(0, mode.balls - state.ballsFaced);
     el("need-display").textContent = `${needRuns} off ${ballsLeft}b`;
+    if (chaseWrap) {
+      const pct = Math.min(100, Math.round((state.runs / mode.target) * 100));
+      chaseWrap.classList.remove("hidden");
+      if (el("chase-progress-fill")) el("chase-progress-fill").style.width = `${pct}%`;
+      if (el("chase-progress-pct")) el("chase-progress-pct").textContent = `${pct}%`;
+    }
   } else {
     el("target-box").classList.add("hidden");
     el("need-display").textContent = `${mode.wickets - state.wickets} wkts left`;
+    chaseWrap?.classList.add("hidden");
   }
 
   const { sr } = calcRates();
   el("sr-display").textContent = sr;
-  el("streak-display").textContent = `${state.streak}${state.streak >= 3 ? "x" : ""}`;
+  el("streak-display").textContent =
+    state.streak === 2
+      ? "2x • 1 for Free Hit"
+      : `${state.streak}${state.streak >= 3 ? "x" : ""}`;
 
   // Ball tracker (last 18 balls)
   const tracker = el("ball-tracker");
