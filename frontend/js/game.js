@@ -2014,36 +2014,46 @@ function initLandingGsapScroll() {
     });
   });
 
-  const landing3D = window.initLanding3D ? window.initLanding3D() : null;
+  const steps = Array.from(document.querySelectorAll(".story .step"));
+  const eqEl = el("story-live-eq");
+  const eqLabels = ["94 × 97", "94 − 3 = 91", "6 × 3 = 18", "9118 • FOUR!"];
+
+  function syncStoryHints(p) {
+    const stageIdx = p > 0.78 ? 3 : p > 0.5 ? 2 : p > 0.2 ? 1 : 0;
+    if (eqEl) eqEl.textContent = eqLabels[stageIdx];
+    steps.forEach((s, i) => {
+      const active = stageIdx >= i;
+      s.classList.toggle("on", active);
+      if (document.body.classList.contains("js")) {
+        s.style.opacity = active ? "1" : "0.22";
+        s.style.transform = active ? "translateY(0)" : "translateY(14px)";
+      }
+    });
+  }
+
+  const landing3D = window.initLanding3D
+    ? window.initLanding3D({ onFrame: syncStoryHints })
+    : null;
 
   if (window.gsap && window.ScrollTrigger) {
     window.gsap.registerPlugin(window.ScrollTrigger);
     window.gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
       document.body.classList.add("js");
-      const steps = Array.from(document.querySelectorAll(".story .step"));
-      const eqEl = el("story-live-eq");
-      const eqLabels = ["94 × 97", "94 − 3 = 91", "6 × 3 = 18", "9118 • FOUR!"];
 
       window.gsap.set(steps, { opacity: 0.22, y: 14 });
-      const tl = window.gsap.timeline({
-        scrollTrigger: {
-          trigger: ".story",
-          start: "top top",
-          end: "bottom bottom",
-          scrub: 0.35,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            if (landing3D) landing3D.renderProgress(p);
-            const stageIdx = p > 0.78 ? 3 : p > 0.5 ? 2 : p > 0.2 ? 1 : 0;
-            if (eqEl) eqEl.textContent = eqLabels[stageIdx];
-            steps.forEach((s, i) => s.classList.toggle("on", stageIdx >= i));
-          },
+      const storyTrigger = window.ScrollTrigger.create({
+        trigger: ".story",
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          if (landing3D) {
+            landing3D.setTargetProgress(self.progress);
+          } else {
+            syncStoryHints(self.progress);
+          }
         },
-      });
-
-      steps.forEach((stepEl, i) => {
-        tl.to(stepEl, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, i * 0.28);
       });
 
       const cardsTween = window.gsap.from(".modes .card", {
@@ -2054,7 +2064,7 @@ function initLandingGsapScroll() {
         ease: "power3.out",
         scrollTrigger: { trigger: ".modes .cards", start: "top 82%" },
       });
-      if (tl.scrollTrigger) landingTriggers.push(tl.scrollTrigger);
+      landingTriggers.push(storyTrigger);
       if (cardsTween.scrollTrigger) landingTriggers.push(cardsTween.scrollTrigger);
       return () => document.body.classList.remove("js");
     });

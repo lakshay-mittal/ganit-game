@@ -3989,6 +3989,7 @@ body.on-landing .step {
   color: var(--chalk);
   border-left: 4px solid transparent;
   will-change: transform, opacity;
+  transition: opacity 0.28s ease, transform 0.28s ease, border-color 0.2s ease;
 }
 
 body.on-landing .step.on {
