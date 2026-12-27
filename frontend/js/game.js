@@ -136,6 +136,9 @@ function showScreen(name) {
   if (!inGame) {
     el("how-to-btn")?.classList.remove("hidden");
   }
+  if (typeof window.syncLandingScrollTriggers === "function") {
+    window.syncLandingScrollTriggers(name === "start");
+  }
 }
 
 let pushedMatchHistory = false;
@@ -535,7 +538,16 @@ function handleBallOutcome(isCorrect, timedOut, elapsedMs) {
 
   const badge = el("result-badge");
   badge.textContent = badgeText;
-  badge.className = `result-badge ${badgeClass}`;
+  badge.className = `result-badge ${badgeClass} fx-pop`;
+
+  const sb = document.querySelector(".scoreboard");
+  if (sb) {
+    sb.classList.remove("fx-wicket");
+    if (!isCorrect && !state.freeHit && badgeClass === "out") {
+      void sb.offsetWidth;
+      sb.classList.add("fx-wicket");
+    }
+  }
 
   const lvlPill = el("level-up-pill");
   if (lvlPill) {
@@ -1922,50 +1934,128 @@ async function initGoogleGIS() {
 
 window.addEventListener("load", () => {
   initGoogleGIS();
+  initLandingGsapScroll();
 });
 
-// Scroll-Triggered Vedic Math × Cricket Showcase
-(function initFusionScroll() {
-  const showcase = el("vedic-cricket-showcase");
-  if (!showcase) return;
-  const targets = showcase.querySelectorAll(".reveal-on-scroll");
+// Landing-only GSAP + ScrollTrigger sequence (disabled during matches & reduced motion)
+let landingTriggers = [];
 
-  if (typeof IntersectionObserver === "function") {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14 }
-    );
-    targets.forEach((t) => io.observe(t));
-  } else {
-    targets.forEach((t) => t.classList.add("is-visible"));
+window.syncLandingScrollTriggers = function (isStartScreen) {
+  if (!landingTriggers.length) return;
+  landingTriggers.forEach((st) => {
+    if (isStartScreen) st.enable();
+    else st.disable();
+  });
+  if (isStartScreen && window.ScrollTrigger) {
+    window.ScrollTrigger.refresh();
+  }
+};
+
+function initLandingGsapScroll() {
+  const startScreen = el("start-screen");
+  const demoScore = el("demo-score");
+  const demoOvers = el("demo-overs");
+  const demoLast = el("demo-last-ball");
+
+  el("hero-play-btn")?.addEventListener("click", () => startMatch("t5"));
+  el("landing-final-play-btn")?.addEventListener("click", () => startMatch("t5"));
+
+  const reducedMotion =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion || !window.gsap || !window.ScrollTrigger) {
+    if (demoScore) demoScore.textContent = "4/0";
+    if (demoOvers) demoOvers.textContent = "(0.1 ov)";
+    if (demoLast) {
+      demoLast.textContent = "Last: 4";
+      demoLast.classList.add("scored");
+    }
+    return;
   }
 
-  const updatePitchBall = () => {
-    const fill = el("fusion-pitch-fill");
-    const ball = el("fusion-pitch-ball");
-    if (!fill || !ball) return;
-    const rect = showcase.getBoundingClientRect();
-    const vh = window.innerHeight || 800;
-    const raw = (vh - rect.top) / (vh + rect.height * 0.45);
-    const pct = Math.max(0, Math.min(100, Math.round(raw * 100)));
-    fill.style.width = `${pct}%`;
-    ball.style.left = `${pct}%`;
-  };
+  window.gsap.registerPlugin(window.ScrollTrigger);
 
-  window.addEventListener("scroll", updatePitchBall, { passive: true });
-  updatePitchBall();
+  // 2. Cricket ball path draws & ball glides across page on scroll
+  const strokePath = el("landing-ball-stroke");
+  const ballEl = el("landing-ball");
+  const pathSection = el("landing-path-section");
+  if (strokePath && ballEl && pathSection) {
+    const len = strokePath.getTotalLength ? strokePath.getTotalLength() : 800;
+    strokePath.style.strokeDasharray = `${len}`;
+    strokePath.style.strokeDashoffset = `${len}`;
 
-  el("scroll-play-btn")?.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-})();
+    const pathTween = window.gsap.to(strokePath, {
+      strokeDashoffset: 0,
+      ease: "none",
+      scrollTrigger: {
+        trigger: pathSection,
+        start: "top 85%",
+        end: "bottom 25%",
+        scrub: 0.4,
+        onUpdate: (self) => {
+          if (!strokePath.getPointAtLength) return;
+          const pt = strokePath.getPointAtLength(self.progress * len);
+          const xPct = (pt.x / 800) * (pathSection.clientWidth - 16);
+          const yPx = (pt.y / 90) * (pathSection.clientHeight - 16);
+          ballEl.style.transform = `translate3d(${xPct}px, ${yPx}px, 0)`;
+        },
+      },
+    });
+    if (pathTween.scrollTrigger) landingTriggers.push(pathTween.scrollTrigger);
+  }
+
+  // 3. Pinned section: Vedic trick solved step-by-step + live scoreboard
+  const pinnedSection = el("landing-pinned-trick");
+  const demoSteps = pinnedSection ? Array.from(pinnedSection.querySelectorAll(".demo-step")) : [];
+  if (pinnedSection && demoSteps.length) {
+    window.gsap.set(demoSteps, { opacity: 0, y: 14 });
+    const tl = window.gsap.timeline({
+      scrollTrigger: {
+        trigger: pinnedSection,
+        start: "top 18%",
+        end: "+=520",
+        pin: true,
+        scrub: 0.5,
+        onUpdate: (self) => {
+          const scored = self.progress >= 0.72;
+          if (demoScore) demoScore.textContent = scored ? "4/0" : "0/0";
+          if (demoOvers) demoOvers.textContent = scored ? "(0.1 ov)" : "(0.0 ov)";
+          if (demoLast) {
+            demoLast.textContent = scored ? "Last: 4" : "Ball 1";
+            demoLast.classList.toggle("scored", scored);
+          }
+        },
+      },
+    });
+    demoSteps.forEach((stepEl, i) => {
+      tl.to(stepEl, { opacity: 1, y: 0, duration: 0.25 }, i * 0.22);
+    });
+    if (tl.scrollTrigger) landingTriggers.push(tl.scrollTrigger);
+  }
+
+  // 4. Game modes slide in, then final Play button
+  const modesSection = el("landing-modes-section");
+  const modeCards = modesSection ? Array.from(modesSection.querySelectorAll(".mode-card")) : [];
+  if (modesSection && modeCards.length) {
+    window.gsap.set(modeCards, { opacity: 0, y: 20 });
+    const modesTween = window.gsap.to(modeCards, {
+      opacity: 1,
+      y: 0,
+      duration: 0.35,
+      stagger: 0.08,
+      ease: "power2.out",
+      scrollTrigger: {
+        trigger: modesSection,
+        start: "top 82%",
+        once: true,
+      },
+    });
+    if (modesTween.scrollTrigger) landingTriggers.push(modesTween.scrollTrigger);
+  }
+
+  if (startScreen?.classList.contains("hidden")) {
+    window.syncLandingScrollTriggers(false);
+  }
+}
 
 el("google-signin-btn").addEventListener("click", async () => {
   try {
