@@ -573,3 +573,32 @@ window.generateQuestion = function (tier) {
   lastCategory = q.category;
   return q;
 };
+
+window.generateQuestionForCategory = function (tier, category, excludePrompt = "") {
+  const target = String(category || "").toUpperCase().trim();
+  const byLevel = tier === 1 ? tier1ByLevel : tier === 2 ? tier2ByLevel : tier3ByLevel;
+  const pools = [
+    ...Object.values(byLevel),
+    ...Object.values(tier1ByLevel),
+    ...Object.values(tier2ByLevel),
+    ...Object.values(tier3ByLevel),
+  ].flat();
+
+  const matching = [];
+  for (const gen of pools) {
+    const sample = gen();
+    if (String(sample.category || "").toUpperCase().trim() === target) {
+      matching.push(gen);
+    }
+  }
+
+  if (!matching.length) {
+    return window.generateQuestion(tier);
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const cand = pick(matching)();
+    if (cand.prompt !== excludePrompt) return cand;
+  }
+  return pick(matching)();
+};

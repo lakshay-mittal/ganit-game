@@ -1131,8 +1131,17 @@ function buildPracticeOptions(answer) {
   return Array.from(set).sort((a, b) => a - b);
 }
 
-function generateDynamicPractice(level) {
+function generateDynamicPractice(level, category = "", excludePrompt = "") {
   const tier = [1, 2, 3].includes(Number(level)) ? Number(level) : 1;
+  if (category && typeof window.generateQuestionForCategory === "function") {
+    const q = window.generateQuestionForCategory(tier, category, excludePrompt);
+    return {
+      prompt: `${q.prompt} = ?`,
+      options: buildPracticeOptions(q.answer),
+      answer: q.answer,
+      praise: `Spot on! ${q.hint.split(" | ").pop() || `Answer is ${q.answer}`}.`,
+    };
+  }
   if (typeof window.generateQuestion === "function") {
     const q = window.generateQuestion(tier);
     return {
@@ -1176,12 +1185,13 @@ function buildTargetedRemediationSlides(missedBalls) {
 
     slides.push({
       title: `${b.category} • Remediation`,
+      category: b.category,
       tier: "MISSED BALL",
       level: lvl,
       example: b.prompt || refTrick.example,
       coach: `You missed "${b.prompt}". Walk through this shortcut, then drill a fresh one below!`,
       steps,
-      practice: generateDynamicPractice(lvl),
+      practice: generateDynamicPractice(lvl, b.category, b.prompt),
       targeted: true,
     });
     if (slides.length >= 4) break;
@@ -1319,12 +1329,13 @@ function generateLevelTrickDeck(level, count = 10) {
     const refTrick = TRICKS_DATA[idx] || TRICKS_DATA[0];
     deck.push({
       title: `${q.category}`,
+      category: q.category,
       tier: `${tierLabel} • L${lvl}`,
       level: lvl,
       example: q.prompt,
       coach: refTrick.coach,
       steps,
-      practice: generateDynamicPractice(lvl),
+      practice: generateDynamicPractice(lvl, q.category, q.prompt),
     });
   }
 
@@ -1529,7 +1540,12 @@ el("trick-track")?.addEventListener("click", (e) => {
     const rIdx = Number(refreshBtn.dataset.refreshIdx);
     const slideItem = activeTricks[rIdx];
     if (slideItem) {
-      slideItem.practice = generateDynamicPractice(getSlideLevel(slideItem));
+      const prevPrompt = String(slideItem.practice?.prompt || "").replace(/\s*=\s*\?$/, "");
+      slideItem.practice = generateDynamicPractice(
+        getSlideLevel(slideItem),
+        slideItem.category || slideItem.title,
+        prevPrompt
+      );
       buildTrickTrack();
       updateTrickDeck();
     }

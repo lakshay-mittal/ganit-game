@@ -89,4 +89,20 @@ describe("Questions Engine & Vedic Hints", () => {
       assert.ok(Number.isInteger(q.answer));
     }
   });
+
+  it("generates same-category questions when refreshing a specific trick concept", () => {
+    const eng = loadQuestionsEngine();
+    for (const [tier, cat] of [
+      [1, "VEDIC ×11"],
+      [2, "18% GST BILL"],
+      [3, "FAST √ROOT"],
+      [3, "VEDIC CROSSWISE"],
+    ]) {
+      for (let i = 0; i < 10; i++) {
+        const q = eng.generateQuestionForCategory(tier, cat);
+        assert.equal(q.category, cat);
+        assert.ok(Number.isInteger(q.answer));
+      }
+    }
+  });
 });
