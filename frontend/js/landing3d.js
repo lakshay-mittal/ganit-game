@@ -146,17 +146,102 @@
     return group;
   }
 
+  // Sculpted organic anatomical geometry helpers (no Lego/box primitives)
+  function createLatheLimb(THREE, rTop, rMid, rBot, len, alignZ) {
+    const h = len * 0.5;
+    const pts = [
+      new THREE.Vector2(0.001, -h),
+      new THREE.Vector2(rBot, -h + 0.018),
+      new THREE.Vector2(rMid, 0),
+      new THREE.Vector2(rTop, h - 0.018),
+      new THREE.Vector2(0.001, h),
+    ];
+    const geo = new THREE.LatheGeometry(pts, 14);
+    if (alignZ) geo.rotateX(Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function createTorsoGeo(THREE) {
+    const pts = [
+      new THREE.Vector2(0.001, 0.0),
+      new THREE.Vector2(0.148, 0.03),
+      new THREE.Vector2(0.132, 0.16), // tapered athletic waist
+      new THREE.Vector2(0.168, 0.34), // ribcage
+      new THREE.Vector2(0.192, 0.45), // broad shoulders
+      new THREE.Vector2(0.072, 0.52), // traps to neck
+      new THREE.Vector2(0.001, 0.53),
+    ];
+    const geo = new THREE.LatheGeometry(pts, 18);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function createSculptedHead(THREE, skinMat, hairMat) {
+    const head = new THREE.Group();
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 16), skinMat);
+    cranium.scale.set(0.86, 1.06, 0.96);
+    cranium.castShadow = true;
+    head.add(cranium);
+
+    // Sculpted jaw & chin
+    const jaw = new THREE.Mesh(createLatheLimb(THREE, 0.088, 0.072, 0.042, 0.11, false), skinMat);
+    jaw.position.set(0, -0.06, 0.018);
+    jaw.scale.set(0.88, 1, 0.95);
+    head.add(jaw);
+
+    // Nose bridge
+    const nose = new THREE.Mesh(createLatheLimb(THREE, 0.01, 0.014, 0.016, 0.045, false), skinMat);
+    nose.position.set(0, -0.01, 0.102);
+    nose.rotation.x = -0.22;
+    head.add(nose);
+
+    // Ears
+    [-0.095, 0.095].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), skinMat);
+      ear.scale.set(0.45, 1.15, 0.75);
+      ear.position.set(ex, -0.01, 0);
+      head.add(ear);
+    });
+
+    if (hairMat) {
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.114, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        hairMat
+      );
+      hair.scale.set(0.88, 1.06, 0.98);
+      hair.position.set(0, 0.012, -0.008);
+      head.add(hair);
+    }
+    return head;
+  }
+
+  function createCricketBoot(THREE, bootMat, accentMat) {
+    const boot = new THREE.Group();
+    const sole = new THREE.Mesh(createLatheLimb(THREE, 0.048, 0.056, 0.044, 0.23, true), bootMat);
+    sole.scale.set(1.05, 0.65, 1);
+    sole.position.set(0, 0.032, 0.045);
+    sole.castShadow = true;
+    boot.add(sole);
+
+    const heel = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.07, 12), accentMat);
+    heel.position.set(0, 0.045, -0.035);
+    boot.add(heel);
+    return boot;
+  }
+
   function buildBatsman(THREE) {
     const root = new THREE.Group();
 
     // Team India Uniform & Realistic Equipment Materials
-    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.52 });
-    const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.58 });
-    const saffronMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.36 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.32 });
-    const padMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.44 });
+    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.58 });
+    const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.62 });
+    const saffronMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.34 });
+    const padMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.46 });
     const strapMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.6 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68b63, roughness: 0.55 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68b63, roughness: 0.58 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.8 });
     const helmetMat = new THREE.MeshStandardMaterial({ color: 0x0f2454, roughness: 0.22, metalness: 0.28 });
     const grilleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.85 });
     const willowMat = new THREE.MeshStandardMaterial({ color: 0xedd3a6, roughness: 0.38 });
@@ -166,56 +251,59 @@
     pelvis.position.set(0, 0.94, 0);
     root.add(pelvis);
 
-    const hipMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.12, 6, 12), trouserMat);
-    hipMesh.rotation.z = Math.PI / 2;
-    hipMesh.scale.set(0.85, 1, 0.82);
+    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12), trouserMat);
+    hipMesh.scale.set(1.06, 0.72, 0.78);
     hipMesh.castShadow = true;
     pelvis.add(hipMesh);
 
+    const thighGeo = createLatheLimb(THREE, 0.088, 0.078, 0.062, 0.42, false);
+    const shinPadGeo = createLatheLimb(THREE, 0.084, 0.078, 0.062, 0.41, false);
+
     function makeLeg(side) {
       const hip = new THREE.Group();
-      hip.position.set(side * 0.135, -0.02, 0);
+      hip.position.set(side * 0.125, -0.02, 0);
 
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.26, 8, 12), trouserMat);
-      thigh.position.y = -0.2;
+      const thigh = new THREE.Mesh(thighGeo, trouserMat);
+      thigh.position.y = -0.21;
       thigh.castShadow = true;
       hip.add(thigh);
 
-      // Saffron trouser piping
-      const pipe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.32, 0.022), saffronMat);
-      pipe.position.set(side * 0.082, -0.2, 0);
+      // Saffron side piping along trouser
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 8), saffronMat);
+      pipe.position.set(side * 0.078, -0.2, 0);
       hip.add(pipe);
 
       const knee = new THREE.Group();
       knee.position.y = -0.42;
 
-      // Contoured white batting pad with 3 knee rolls + shin ridges + straps
-      const kneeRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.084, 0.11, 12), padMat);
-      kneeRoll.rotation.z = Math.PI / 2;
-      kneeRoll.position.z = 0.02;
-      kneeRoll.castShadow = true;
-      knee.add(kneeRoll);
+      // Contoured batting pad with rounded knee rolls & curved straps
+      [-0.02, 0.025, 0.065].forEach((ky, idx) => {
+        const roll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.072 - idx * 0.005, 0.072 - idx * 0.005, 0.11, 12),
+          padMat
+        );
+        roll.rotation.z = Math.PI / 2;
+        roll.position.set(0, ky, 0.032);
+        roll.castShadow = true;
+        knee.add(roll);
+      });
 
-      const shinPad = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.072, 0.41, 12), padMat);
-      shinPad.position.set(0, -0.21, 0.022);
-      shinPad.scale.set(1.02, 1, 0.92);
+      const shinPad = new THREE.Mesh(shinPadGeo, padMat);
+      shinPad.position.set(0, -0.21, 0.018);
+      shinPad.scale.set(0.95, 1, 1.08);
       shinPad.castShadow = true;
       knee.add(shinPad);
 
       [-0.12, -0.28].forEach((sy) => {
-        const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.086, 0.026, 12), strapMat);
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 6, 16), strapMat);
+        strap.rotation.x = Math.PI / 2;
         strap.position.set(0, sy, 0.015);
         knee.add(strap);
       });
 
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.085, 0.25), padMat);
-      boot.position.set(0, -0.455, 0.055);
-      boot.castShadow = true;
+      const boot = createCricketBoot(THREE, padMat, saffronMat);
+      boot.position.y = -0.47;
       knee.add(boot);
-
-      const bootAccent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, 0.16), saffronMat);
-      bootAccent.position.set(0, -0.44, 0.03);
-      knee.add(bootAccent);
 
       hip.add(knee);
       return { hip, knee };
@@ -224,107 +312,93 @@
     const rightLeg = makeLeg(1);
     pelvis.add(leftLeg.hip, rightLeg.hip);
 
-    // Athletic Torso (India Blue jersey + saffron shoulder & collar stripes)
+    // Sculpted Athletic Torso (India Blue jersey + saffron collar & chest stripe)
     const torso = new THREE.Group();
     pelvis.add(torso);
 
-    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.175, 0.32, 8, 14), jerseyMat);
-    chest.position.y = 0.28;
-    chest.scale.set(1.18, 1, 0.78);
+    const chest = new THREE.Mesh(createTorsoGeo(THREE), jerseyMat);
+    chest.scale.set(1.12, 1, 0.72);
     chest.castShadow = true;
     torso.add(chest);
 
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 16), saffronMat);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.018, 8, 18), saffronMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 0.52;
     torso.add(collar);
 
-    const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.055, 0.265), saffronMat);
-    chestStripe.position.set(0, 0.35, 0.01);
-    torso.add(chestStripe);
+    const chestBand = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.018, 8, 22), saffronMat);
+    chestBand.rotation.x = Math.PI / 2;
+    chestBand.scale.set(1.08, 0.74, 1);
+    chestBand.position.y = 0.34;
+    torso.add(chestBand);
 
-    const shoulderStripeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.14), saffronMat);
-    shoulderStripeL.position.set(-0.18, 0.46, 0);
-    shoulderStripeL.rotation.z = 0.25;
-    torso.add(shoulderStripeL);
-
-    const shoulderStripeR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.14), saffronMat);
-    shoulderStripeR.position.set(0.18, 0.46, 0);
-    shoulderStripeR.rotation.z = -0.25;
-    torso.add(shoulderStripeR);
-
-    // Neck + Head + Team India Navy Helmet + Grille + Stem Guard
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.1, 10), skinMat);
-    neck.position.y = 0.56;
+    // Neck + Sculpted Head + Team India Navy Helmet
+    const neck = new THREE.Mesh(createLatheLimb(THREE, 0.052, 0.056, 0.064, 0.11, false), skinMat);
+    neck.position.y = 0.55;
     torso.add(neck);
 
-    const head = new THREE.Group();
+    const head = createSculptedHead(THREE, skinMat, hairMat);
     head.position.set(0, 0.67, 0);
     torso.add(head);
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 16), skinMat);
-    skull.scale.set(0.95, 1.06, 1.02);
-    skull.castShadow = true;
-    head.add(skull);
-
     const helmet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.142, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.64),
+      new THREE.SphereGeometry(0.132, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62),
       helmetMat
     );
-    helmet.position.y = 0.02;
+    helmet.scale.set(0.92, 1.04, 1.02);
+    helmet.position.y = 0.025;
     helmet.castShadow = true;
     head.add(helmet);
 
-    const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 12), goldMat);
+    const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.01, 14), goldMat);
     crest.rotation.x = Math.PI / 2;
-    crest.position.set(0, 0.095, 0.13);
+    crest.position.set(0, 0.095, 0.122);
     head.add(crest);
 
-    const peak = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.018, 0.125), helmetMat);
-    peak.position.set(0, 0.05, 0.135);
-    peak.rotation.x = 0.22;
+    const peak = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.125, 0.012, 16, 1, false, -0.75, 1.5),
+      helmetMat
+    );
+    peak.position.set(0, 0.048, 0.065);
+    peak.rotation.x = 0.18;
     head.add(peak);
 
-    const stemGuard = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.03), helmetMat);
-    stemGuard.position.set(0, -0.02, -0.13);
-    head.add(stemGuard);
-
-    [-0.02, -0.055].forEach((gy) => {
-      const bar = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.008, 6, 16, Math.PI), grilleMat);
-      bar.position.set(0, gy, 0.085);
+    [-0.018, -0.052].forEach((gy) => {
+      const bar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 6, 18, Math.PI), grilleMat);
+      bar.position.set(0, gy, 0.075);
       bar.rotation.x = Math.PI * 0.52;
       head.add(bar);
     });
 
     // Shoulder sockets for 2-bone IK arms
     const leftShoulder = new THREE.Object3D();
-    leftShoulder.position.set(-0.22, 0.44, 0.02);
+    leftShoulder.position.set(-0.205, 0.44, 0.01);
     torso.add(leftShoulder);
 
     const rightShoulder = new THREE.Object3D();
-    rightShoulder.position.set(0.22, 0.44, 0.02);
+    rightShoulder.position.set(0.205, 0.44, 0.01);
     torso.add(rightShoulder);
 
-    // Articulated Upper Arm + Elbow + Forearm + Padded Batting Gloves (in root space)
+    const upperArmGeo = createLatheLimb(THREE, 0.054, 0.048, 0.042, 0.29, true);
+    const foreArmGeo = createLatheLimb(THREE, 0.044, 0.039, 0.03, 0.27, true);
+
     function makeLimbMeshes() {
-      const upperGeo = new THREE.CapsuleGeometry(0.052, 0.2, 6, 10);
-      upperGeo.rotateX(Math.PI / 2);
-      const upper = new THREE.Mesh(upperGeo, jerseyMat);
+      const upper = new THREE.Mesh(upperArmGeo, jerseyMat);
       upper.castShadow = true;
 
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), jerseyMat);
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.043, 12, 12), jerseyMat);
       elbow.castShadow = true;
 
-      const foreGeo = new THREE.CapsuleGeometry(0.044, 0.19, 6, 10);
-      foreGeo.rotateX(Math.PI / 2);
-      const fore = new THREE.Mesh(foreGeo, skinMat);
+      const fore = new THREE.Mesh(foreArmGeo, skinMat);
       fore.castShadow = true;
 
       const gloveGroup = new THREE.Group();
-      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.085, 0.11), padMat);
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), padMat);
+      palm.scale.set(0.95, 0.85, 1.25);
       palm.castShadow = true;
-      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.045, 0.095), saffronMat);
-      cuff.position.z = -0.055;
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.055, 12), saffronMat);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.z = -0.045;
       gloveGroup.add(palm, cuff);
 
       root.add(upper, elbow, fore, gloveGroup);
@@ -345,25 +419,24 @@
     bottomHandAnchor.position.set(0, -0.055, 0);
     batGroup.add(bottomHandAnchor);
 
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.021, 0.28, 12), gripMat);
-    handle.position.y = 0;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.28, 12), gripMat);
     handle.castShadow = true;
     batGroup.add(handle);
 
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.58, 0.044), willowMat);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.114, 0.58, 0.042), willowMat);
     blade.position.y = -0.43;
     blade.castShadow = true;
     batGroup.add(blade);
 
-    const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.54, 8), willowMat);
+    const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.023, 0.54, 10), willowMat);
     spine.position.set(0, -0.43, -0.018);
     batGroup.add(spine);
 
-    const stickerBlue = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.17, 0.048), jerseyMat);
+    const stickerBlue = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.16, 0.046), jerseyMat);
     stickerBlue.position.y = -0.39;
     batGroup.add(stickerBlue);
 
-    const stickerSaffron = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.05, 0.05), saffronMat);
+    const stickerSaffron = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.048, 0.048), saffronMat);
     stickerSaffron.position.y = -0.49;
     batGroup.add(stickerSaffron);
 
@@ -387,41 +460,44 @@
   function buildFielder(THREE) {
     const root = new THREE.Group();
 
-    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
-    const trouserMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc9916b, roughness: 0.55 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.58 });
+    const trouserMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.62 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc9916b, roughness: 0.58 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.8 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.46 });
 
     const pelvis = new THREE.Group();
     pelvis.position.set(0, 0.94, 0);
     root.add(pelvis);
 
-    const hipMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.11, 6, 12), trouserMat);
-    hipMesh.rotation.z = Math.PI / 2;
+    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), trouserMat);
+    hipMesh.scale.set(1.04, 0.72, 0.78);
     hipMesh.castShadow = true;
     pelvis.add(hipMesh);
 
+    const thighGeo = createLatheLimb(THREE, 0.084, 0.074, 0.056, 0.42, false);
+    const shinGeo = createLatheLimb(THREE, 0.058, 0.054, 0.038, 0.42, false);
+
     function makeLeg(side) {
       const hip = new THREE.Group();
-      hip.position.set(side * 0.125, -0.02, 0);
+      hip.position.set(side * 0.12, -0.02, 0);
 
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.27, 8, 12), trouserMat);
-      thigh.position.y = -0.2;
+      const thigh = new THREE.Mesh(thighGeo, trouserMat);
+      thigh.position.y = -0.21;
       thigh.castShadow = true;
       hip.add(thigh);
 
       const knee = new THREE.Group();
       knee.position.y = -0.42;
 
-      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.27, 8, 12), trouserMat);
-      shin.position.y = -0.2;
+      const shin = new THREE.Mesh(shinGeo, trouserMat);
+      shin.position.y = -0.21;
       shin.castShadow = true;
       knee.add(shin);
 
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.08, 0.23), bootMat);
-      boot.position.set(0, -0.44, 0.05);
-      boot.castShadow = true;
+      const boot = createCricketBoot(THREE, bootMat, accentMat);
+      boot.position.y = -0.45;
       knee.add(boot);
 
       hip.add(knee);
@@ -434,60 +510,69 @@
     const torso = new THREE.Group();
     pelvis.add(torso);
 
-    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.31, 8, 14), jerseyMat);
-    chest.position.y = 0.28;
-    chest.scale.set(1.16, 1, 0.78);
+    const chest = new THREE.Mesh(createTorsoGeo(THREE), jerseyMat);
+    chest.scale.set(1.1, 1, 0.72);
     chest.castShadow = true;
     torso.add(chest);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.06, 0.26), accentMat);
-    stripe.position.set(0, 0.34, 0.01);
-    torso.add(stripe);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.016, 8, 16), accentMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.52;
+    torso.add(collar);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.1, 10), skinMat);
+    const chestBand = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.016, 8, 22), accentMat);
+    chestBand.rotation.x = Math.PI / 2;
+    chestBand.scale.set(1.06, 0.74, 1);
+    chestBand.position.y = 0.34;
+    torso.add(chestBand);
+
+    const neck = new THREE.Mesh(createLatheLimb(THREE, 0.05, 0.054, 0.062, 0.1, false), skinMat);
     neck.position.y = 0.55;
     torso.add(neck);
 
-    const head = new THREE.Group();
+    const head = createSculptedHead(THREE, skinMat, hairMat);
     head.position.set(0, 0.66, 0);
     torso.add(head);
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 14), skinMat);
-    skull.castShadow = true;
-    head.add(skull);
-
-    // Cricket fielding cap
     const cap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.128, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.SphereGeometry(0.118, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
       jerseyMat
     );
+    cap.scale.set(0.92, 1.04, 1.02);
     cap.position.y = 0.02;
     cap.castShadow = true;
     head.add(cap);
 
-    const capPeak = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.016, 0.11), accentMat);
-    capPeak.position.set(0, 0.035, 0.125);
-    capPeak.rotation.x = 0.15;
+    const capPeak = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.095, 0.11, 0.01, 14, 1, false, -0.7, 1.4),
+      accentMat
+    );
+    capPeak.position.set(0, 0.038, 0.065);
+    capPeak.rotation.x = 0.14;
     head.add(capPeak);
+
+    const upperArmGeo = createLatheLimb(THREE, 0.05, 0.044, 0.038, 0.27, false);
+    const foreArmGeo = createLatheLimb(THREE, 0.04, 0.035, 0.026, 0.25, false);
 
     function makeArm(side) {
       const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.21, 0.44, 0.02);
+      shoulder.position.set(side * 0.2, 0.44, 0.01);
 
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.2, 6, 10), jerseyMat);
-      upper.position.y = -0.13;
+      const upper = new THREE.Mesh(upperArmGeo, jerseyMat);
+      upper.position.y = -0.135;
       upper.castShadow = true;
       shoulder.add(upper);
 
       const elbow = new THREE.Group();
       elbow.position.y = -0.27;
-      const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.19, 6, 10), skinMat);
-      fore.position.y = -0.12;
+      const fore = new THREE.Mesh(foreArmGeo, skinMat);
+      fore.position.y = -0.125;
       fore.castShadow = true;
       elbow.add(fore);
 
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.09, 0.045), skinMat);
-      hand.position.y = -0.25;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), skinMat);
+      hand.scale.set(0.8, 1.35, 0.55);
+      hand.position.y = -0.26;
       hand.castShadow = true;
       elbow.add(hand);
 
@@ -675,10 +760,10 @@
     batsman.root.rotation.y = -Math.PI * 0.55;
     scene.add(batsman.root);
 
-    // 3D Articulated Cover Fielder (sprints & dives to stop the ball, just short)
+    // 3D Articulated Cover Fielder (sprints & dives across the ball's path, missing by inches)
     const fielder = buildFielder(THREE);
-    fielder.root.position.set(-12.6, 0, -18.8);
-    fielder.root.lookAt(-18.6, 0, -22.5);
+    fielder.root.position.set(-14.94, 0, -25.61);
+    fielder.root.lookAt(-19.34, 0, -22.89);
     scene.add(fielder.root);
 
     // 3D Leather Cricket Ball + Raised Seam Ring
@@ -878,39 +963,39 @@
     }
 
     function updateFielder(p) {
-      // Sprints from (-12.6, -18.8) -> (-16.0, -20.9), then launches into full-stretch dive -> (-18.4, -22.4)
+      // Sprints perpendicularly across the ball's line -> dives at p=0.68..0.78 so fingertips miss by ~12cm!
       const sprint = smoothstep(0.42, 0.67, p);
-      const dive = smoothstep(0.67, 0.85, p);
-      const slide = smoothstep(0.85, 0.96, p);
+      const dive = smoothstep(0.67, 0.80, p);
+      const slide = smoothstep(0.80, 0.94, p);
 
-      const fx = lerp(-12.6, -16.0, sprint) + lerp(0, -2.4, dive) + lerp(0, -0.35, slide);
-      const fz = lerp(-18.8, -20.9, sprint) + lerp(0, -1.5, dive) + lerp(0, -0.2, slide);
+      const fx = lerp(-14.94, -17.0, sprint) + lerp(0, -1.08, dive) + lerp(0, -0.28, slide);
+      const fz = lerp(-25.61, -24.28, sprint) + lerp(0, 0.62, dive) + lerp(0, 0.16, slide);
       fielder.root.position.set(fx, 0, fz);
 
       // Dive arc height (rises off feet then lands & skids on turf)
-      const diveAir = Math.sin(dive * Math.PI) * 0.34;
-      fielder.pelvis.position.y = lerp(0.94, 0.86, sprint) * (1 - dive) + (0.2 + diveAir) * dive;
+      const diveAir = Math.sin(dive * Math.PI) * 0.36;
+      fielder.pelvis.position.y = lerp(0.94, 0.86, sprint) * (1 - dive) + (0.19 + diveAir) * dive;
 
-      // Body pitches forward into horizontal Superman dive
-      fielder.pelvis.rotation.x = lerp(0.05, 0.32, sprint) + lerp(0, 1.12, dive);
+      // Body pitches forward into full-stretch horizontal dive
+      fielder.pelvis.rotation.x = lerp(0.05, 0.34, sprint) + lerp(0, 1.14, dive);
 
       // Legs: running stride -> extended behind during dive
-      const strideWave = Math.sin(sprint * Math.PI * 4) * 0.55 * (1 - dive);
-      fielder.leftLeg.hip.rotation.x = strideWave - dive * 0.25;
+      const strideWave = Math.sin(sprint * Math.PI * 4) * 0.58 * (1 - dive);
+      fielder.leftLeg.hip.rotation.x = strideWave - dive * 0.28;
       fielder.leftLeg.knee.rotation.x = Math.max(0, -strideWave * 0.6) + dive * 0.18;
       fielder.rightLeg.hip.rotation.x = -strideWave - dive * 0.18;
       fielder.rightLeg.knee.rotation.x = Math.max(0, strideWave * 0.6) + dive * 0.12;
 
-      // Head stays up watching the ball flash past his fingertips
-      fielder.head.rotation.x = lerp(0, -0.78, dive);
+      // Head stays up watching the ball flash inches past his fingertips
+      fielder.head.rotation.x = lerp(0, -0.82, dive);
 
       // Arms: sprint pump -> right arm reaches full stretch toward ball!
       fielder.rightArm.shoulder.rotation.set(
-        -strideWave * 0.8 - dive * 2.85,
+        -strideWave * 0.8 - dive * 2.88,
         0,
-        dive * 0.18
+        dive * 0.15
       );
-      fielder.rightArm.elbow.rotation.x = lerp(-0.85, -0.06, dive);
+      fielder.rightArm.elbow.rotation.x = lerp(-0.85, -0.04, dive);
 
       fielder.leftArm.shoulder.rotation.set(
         strideWave * 0.8 - dive * 1.45,
