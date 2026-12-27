@@ -3,6 +3,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
+    { "source": "/_g/r", "destination": "/api/leaderboard" },
+    { "source": "/_g/t", "destination": "/api/tour-status" },
+    { "source": "/_g/c", "destination": "/api/tricks" },
     { "source": "/backend/supabase/(.*)", "destination": "/404" }
   ],
   "headers": [

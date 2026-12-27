@@ -1395,7 +1395,7 @@ function syncLevelPills(levelKey, hintText) {
 
 function fetchAiTricksInBackground(mode, level, missedBalls) {
   if (typeof fetch !== "function") return;
-  fetch("/api/tricks", {
+  fetch("/_g/c", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -1966,6 +1966,35 @@ window.syncLandingScrollTriggers = function (isStartScreen) {
 
 function initLandingGsapScroll() {
   document.body.classList.toggle("on-landing", !screens.start?.classList.contains("hidden"));
+
+  const scrollFill = el("landing-scroll-fill");
+  let scrollTicking = false;
+  function updateLandingHeaderScroll() {
+    scrollTicking = false;
+    const onLanding = document.body.classList.contains("on-landing");
+    if (!onLanding) {
+      document.body.classList.remove("is-scrolled");
+      return;
+    }
+    const y = window.scrollY || window.pageYOffset || 0;
+    document.body.classList.toggle("is-scrolled", y > 12);
+    if (scrollFill) {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, y / maxScroll));
+      scrollFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+  }
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(updateLandingHeaderScroll);
+      }
+    },
+    { passive: true }
+  );
+  updateLandingHeaderScroll();
 
   document.querySelectorAll("[data-landing-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {

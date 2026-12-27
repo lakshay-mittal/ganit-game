@@ -1,4 +1,5 @@
-// Edge-Cached Leaderboard API (absorbs 1,000+ concurrent reads via Vercel CDN)
+const { getSupabaseConfig } = require("./_lib/http");
+
 const VALID_MODES = new Set(["superover", "t5", "endless"]);
 
 module.exports = async function handler(req, res) {
@@ -11,17 +12,11 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "Invalid mode" });
   }
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) {
+  const cfg = getSupabaseConfig();
+  if (!cfg) {
     return res.status(200).json({ rows: [], configured: false });
   }
-
-  const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-  };
+  const { url, headers } = cfg;
 
   try {
     // 1. Fast path: single-round-trip Postgres RPC

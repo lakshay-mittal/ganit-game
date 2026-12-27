@@ -1,44 +1,7 @@
-// Serverless AI Tricks & Targeted Remediation Endpoint (Gemini-backed with instant client fallback)
+const { getClientIp, isAllowedOrigin, createRateLimiter } = require("./_lib/http");
+
 const VALID_MODES = new Set(["level", "remediate"]);
-const RATE_WINDOW_MS = 60000;
-const RATE_MAX_REQ = 15;
-const rateBuckets = new Map();
-
-function getClientIp(req) {
-  const h = req.headers || {};
-  const raw = h["x-vercel-forwarded-for"] || h["x-real-ip"] || h["x-forwarded-for"] || "";
-  return (Array.isArray(raw) ? raw[0] : raw).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
-}
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  if (rateBuckets.size > 500) {
-    for (const [k, v] of rateBuckets) {
-      if (now - v.start > RATE_WINDOW_MS) rateBuckets.delete(k);
-    }
-  }
-  const entry = rateBuckets.get(ip);
-  if (!entry || now - entry.start > RATE_WINDOW_MS) {
-    rateBuckets.set(ip, { start: now, count: 1 });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > RATE_MAX_REQ;
-}
-
-function isAllowedOrigin(req) {
-  const h = req.headers || {};
-  const origin = h.origin;
-  if (!origin) return true;
-  try {
-    const originHost = new URL(origin).host;
-    const reqHost = h.host;
-    if (reqHost && originHost === reqHost) return true;
-    return originHost === "ganit-game.vercel.app" || originHost.startsWith("localhost:") || originHost.startsWith("127.0.0.1:");
-  } catch {
-    return false;
-  }
-}
+const isRateLimited = createRateLimiter(60000, 15);
 
 function sanitizeMissedItem(m) {
   if (!m || typeof m !== "object") return null;

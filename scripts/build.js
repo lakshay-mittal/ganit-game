@@ -34,6 +34,14 @@ function resolveConfigJs() {
   return "window.GPL_CONFIG = {};\n";
 }
 
+function stripJsLineComments(js) {
+  return js
+    .split("\n")
+    .filter((line) => !/^\s*\/\//.test(line))
+    .join("\n")
+    .replace(/\n{2,}/g, "\n");
+}
+
 function stripCssComments(css) {
   return css
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -75,7 +83,7 @@ function build() {
   for (const rel of jsFiles) {
     jsParts.push(`;(function(){\n${fs.readFileSync(path.join(ROOT, rel), "utf8")}\n})();`);
   }
-  const bundledJs = jsParts.join("\n");
+  const bundledJs = stripJsLineComments(jsParts.join("\n"));
   const jsHash = shortHash(bundledJs);
   const jsOutName = `b.${jsHash}.js`;
   fs.writeFileSync(path.join(DIST_ASSETS, jsOutName), bundledJs);
@@ -90,6 +98,10 @@ function build() {
     /\s*<script src="\/backend\/config\/config\.js"><\/script>[\s\S]*?<script src="\/js\/game\.js(?:\?v=\d+)?"><\/script>/,
     `\n  <script src="/assets/${jsOutName}"></script>`
   );
+
+  html = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\n{2,}/g, "\n");
 
   fs.writeFileSync(path.join(DIST, "index.html"), html);
   console.log(`Built opaque bundle: /assets/${cssOutName}, /assets/${jsOutName}`);

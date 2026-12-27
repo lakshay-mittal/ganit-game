@@ -453,7 +453,7 @@
         // 1. Primary: Vercel Edge-cached endpoint (absorbs 1,000+ concurrent reads)
         try {
           const edgeRes = await fetch(
-            `/api/leaderboard?mode=${encodeURIComponent(modeKey)}`,
+            `/_g/r?mode=${encodeURIComponent(modeKey)}`,
             { signal: AbortSignal.timeout(4500) }
           );
           if (edgeRes.ok) {
@@ -546,7 +546,7 @@
       } catch {}
 
       try {
-        const res = await fetch("/api/tour-status");
+        const res = await fetch("/_g/t");
         if (res.ok) {
           const data = await res.json();
           if (data?.completed) {
@@ -573,7 +573,7 @@
             .eq("id", currentUser.id);
         } catch {}
       } else {
-        fetch("/api/tour-status", { method: "POST" }).catch(() => {});
+        fetch("/_g/t", { method: "POST" }).catch(() => {});
       }
     },
   };
