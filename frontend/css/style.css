@@ -3663,8 +3663,14 @@ body.on-landing .brand-badge {
   color: var(--night);
   font-family: Teko, Impact, sans-serif;
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+  padding: 6px 14px;
   border-radius: 6px;
+}
+
+body.on-landing .brand-text {
+  display: none;
 }
 
 body.on-landing .brand h1 {
